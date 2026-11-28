@@ -10,7 +10,9 @@
     "test": "vitest run",
     "typecheck": "tsc --noEmit",
     "seed": "tsx scripts/seed.ts",
-    "check:terminologia": "tsx scripts/check-terminologia.ts"
+    "check:terminologia": "tsx scripts/check-terminologia.ts",
+    "db:ejemplos": "tsx scripts/db-ejemplos.ts",
+    "db:verificar": "tsx scripts/db-verificar.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "0.137.0",
