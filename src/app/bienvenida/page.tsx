@@ -31,7 +31,7 @@ export default function Bienvenida() {
 
   return (
     <PantallaAcceso>
-      <div className="w-full max-w-md space-y-5 rounded-lg border border-linea bg-superficie p-6">
+      <div className="w-full max-w-md space-y-5 rounded-2xl bg-superficie p-6 shadow-xl">
         <div className="flex items-start justify-between gap-3">
           <div>
             <h1 className="text-lg font-semibold">Te damos la bienvenida{user?.firstName ? `, ${user.firstName}` : ''}</h1>
@@ -52,11 +52,11 @@ export default function Bienvenida() {
           <h2 className="text-sm font-semibold">Crear mi espacio de trabajo</h2>
           <label className="block text-sm">
             <span className="text-tenue">Nombre del equipo o negocio</span>
-            <input className="mt-1 w-full rounded-md border border-linea px-2 py-1.5" placeholder="ej. Carpintería El Roble" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
+            <input className="mt-1 w-full rounded-lg border border-linea px-3 py-2" placeholder="ej. Carpintería El Roble" value={nombre} onChange={(e) => setNombre(e.target.value)} required />
           </label>
           <label className="block text-sm">
             <span className="text-tenue">Tipo de equipo</span>
-            <select className="mt-1 w-full rounded-md border border-linea px-2 py-1.5" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
+            <select className="mt-1 w-full rounded-lg border border-linea px-3 py-2" value={templateId} onChange={(e) => setTemplateId(e.target.value)}>
               {TEMPLATES.map((t) => (
                 <option key={t.id} value={t.id}>
                   {t.nombre}

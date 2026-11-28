@@ -1,7 +1,7 @@
 'use client';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useState } from 'react';
-import type { EstadoDemo } from '@/server/estado';
+import type { EstadoApp } from '@/server/estado';
 import { Boton, cx } from '../ui';
 import type { Navegar } from './comun';
 
@@ -20,7 +20,7 @@ function clave(d: Date): string {
 
 const PUNTO: Record<string, string> = { rojo: 'bg-rojo', amarillo: 'bg-ambar', verde: 'bg-verde', gris: 'bg-tenue' };
 
-export function Calendario({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
+export function Calendario({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
   const [modo, setModo] = useState<'mes' | 'semana'>('mes');
   const [desplazamiento, setDesplazamiento] = useState(0);
   const hoy = new Date(data.now);
@@ -49,12 +49,12 @@ export function Calendario({ data, navegar }: { data: EstadoDemo; navegar: Naveg
   const mesActual = modo === 'mes' ? new Date(hoy.getFullYear(), hoy.getMonth() + desplazamiento, 1).getMonth() : null;
 
   return (
-    <div className="rounded-lg border border-linea bg-superficie">
+    <div className="overflow-hidden rounded-xl border border-linea bg-superficie">
       <header className="flex flex-wrap items-center gap-2 border-b border-linea px-4 py-2.5">
         <h2 className="mr-auto text-sm font-semibold first-letter:uppercase">{titulo}</h2>
-        <div className="flex rounded-md border border-linea p-0.5 text-sm">
+        <div className="flex rounded-lg border border-linea p-0.5 text-sm">
           {(['semana', 'mes'] as const).map((m) => (
-            <button key={m} className={cx('rounded px-2.5 py-0.5', modo === m ? 'bg-pino text-white' : 'text-tenue')} onClick={() => { setModo(m); setDesplazamiento(0); }}>
+            <button key={m} className={cx('rounded px-2.5 py-0.5', modo === m ? 'bg-tinta text-white' : 'text-tenue')} onClick={() => { setModo(m); setDesplazamiento(0); }}>
               {m === 'mes' ? 'Mes' : 'Semana'}
             </button>
           ))}
@@ -80,11 +80,11 @@ export function Calendario({ data, navegar }: { data: EstadoDemo; navegar: Naveg
           const esHoy = clave(d) === clave(hoy);
           return (
             <div key={d.toISOString()} className={cx('border-b border-r border-linea p-1 sm:p-1.5', modo === 'mes' ? 'min-h-[84px]' : 'min-h-[180px]', mesActual !== null && d.getMonth() !== mesActual && 'bg-fondo/60 text-tenue')}>
-              <span className={cx('inline-flex h-6 w-6 items-center justify-center rounded-full text-xs', esHoy && 'bg-pino font-semibold text-white')}>{d.getDate()}</span>
+              <span className={cx('inline-flex h-6 w-6 items-center justify-center rounded-full text-xs', esHoy && 'bg-marca font-semibold text-white')}>{d.getDate()}</span>
               <ul className="mt-1 space-y-1">
                 {entregas.map((p) => (
                   <li key={p.project.id}>
-                    <button className="flex w-full items-center gap-1 rounded bg-fondo px-1 py-0.5 text-left text-[11px] leading-tight hover:bg-pino-suave" onClick={() => navegar({ nombre: 'proyecto', id: p.project.id })} title={`${p.project.nombre}: ${p.etiquetaEstado}`}>
+                    <button className="flex w-full items-center gap-1 rounded bg-fondo px-1 py-0.5 text-left text-[11px] leading-tight hover:bg-marca-suave" onClick={() => navegar({ nombre: 'proyecto', id: p.project.id })} title={`${p.project.nombre}: ${p.etiquetaEstado}`}>
                       <span className={cx('h-1.5 w-1.5 shrink-0 rounded-full', PUNTO[p.color])} aria-hidden />
                       <span className="truncate">{p.project.nombre}</span>
                     </button>

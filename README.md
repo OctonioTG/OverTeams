@@ -30,9 +30,13 @@ Abre <http://localhost:3000>. Sin variables de entorno, Over Teams abre el dashb
 | `npm run db:verificar` | Comprueba la conexión a MongoDB y cuenta los datos |
 | `npm run db:ejemplos` | Carga los datos de ejemplo en MongoDB |
 
+### Marca
+
+Los logos, favicons e imagen para compartir vienen del kit de marca: `public/marca/` (logos en SVG) y los íconos web en `public/`. Colores: negro `#0E0E0E` y naranja `#FF6B1A`; tipografía Poppins, incluida en el proyecto (`@fontsource/poppins`). Los colores están en `tailwind.config.ts`.
+
 ### Pantallas
 
-- **`/dashboard`**: General, detalle de proyecto, por integrante, calendario y configuración (incluye *Personas*). En pantallas anchas muestra también el chat del PM con el bot.
+- **`/dashboard`**: Resumen (con primeros pasos para un espacio nuevo), detalle de proyecto, equipo, calendario y configuración (incluye *Personas*). En el celular, la navegación está abajo.
 - **`/entrar`**, **`/registro`** y **`/bienvenida`**: acceso con Clerk y primer ingreso.
 - **`/api/webhooks/whatsapp`**: donde Meta entrega los mensajes de WhatsApp.
 
@@ -80,7 +84,7 @@ src/
   data/                store en memoria + data/db.json, y datos de ejemplo
   server/estado.ts     arma lo que necesita la interfaz
   app/                 3. Salidas: páginas y API (Next.js App Router)
-  components/          dashboard y chat del PM
+  components/          armazón de la app (AppShell) y dashboard
 ```
 
 **Flujo de un mensaje:** la plataforma llama al webhook (`/api/webhooks/whatsapp`) → se verifica la firma → `adapter.toIncoming(mensaje)` → `procesarEvento()` en el núcleo → el adaptador del canal de cada destinatario envía las respuestas **después** de guardar los cambios (así un reintento no manda mensajes repetidos).

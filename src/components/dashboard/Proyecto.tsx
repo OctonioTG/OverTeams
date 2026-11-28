@@ -5,8 +5,8 @@ import type { ItemView, ProjectView } from '@/core/estado';
 import { fechaCorta } from '@/core/fechas';
 import type { StoredEvent } from '@/core/types';
 import { nombreProyecto } from '@/core/vocab';
-import type { EstadoDemo } from '@/server/estado';
-import { useDemo } from '../estado-demo';
+import type { EstadoApp } from '@/server/estado';
+import { useApp } from '../estado-app';
 import { Avatar, Barra, ChipEstado, Panel, RielEtapas, cx, moneda, pct } from '../ui';
 import { DialogoCorregir, FilaEvento, type Navegar } from './comun';
 
@@ -30,8 +30,8 @@ function BarrasCantidad({ vista }: { vista: ItemView }) {
   );
 }
 
-function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
-  const { enviar } = useDemo();
+function Elemento({ vista, data }: { vista: ItemView; data: EstadoApp }) {
+  const { enviar } = useApp();
   const [abierto, setAbierto] = useState(false);
   const responsable = data.todasLasPersonas.find((p) => p.id === vista.item.responsableId);
   const campos = data.tpl.camposExtra.filter((c) => c.nivel === 'elemento' && vista.item.campos[c.key] !== undefined);
@@ -61,7 +61,7 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
         <ChevronDown className={cx('h-4 w-4 text-tenue transition-transform', abierto && 'rotate-180')} aria-hidden />
       </button>
       {abierto && (
-        <div className="space-y-4 border-t border-dashed border-linea bg-fondo/50 px-4 py-4">
+        <div className="space-y-4 border-t border-dashed border-linea bg-fondo px-4 py-4">
           {vista.item.quantity > 1 ? (
             <BarrasCantidad vista={vista} />
           ) : (
@@ -71,8 +71,8 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
                   key={f.etapa}
                   className={cx(
                     'rounded-full border px-2 py-0.5',
-                    f.status === 'done' && 'border-pino bg-pino text-white',
-                    f.status === 'in_progress' && 'border-pino bg-pino-suave font-medium text-pino',
+                    f.status === 'done' && 'border-tinta bg-tinta text-white',
+                    f.status === 'in_progress' && 'border-marca bg-marca-suave font-medium text-marca-texto',
                     f.status === 'pending' && 'border-linea text-tenue',
                   )}
                 >
@@ -95,7 +95,7 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
             <label className="flex items-center gap-1.5">
               <span className="text-tenue">Mover a</span>
               <select
-                className="rounded-md border border-linea bg-superficie px-2 py-1"
+                className="rounded-lg border border-linea bg-superficie px-2 py-1"
                 value={vista.etapaActual ?? '__fin'}
                 onChange={(e) => enviar('/api/acciones', { tipo: 'mover_etapa', itemId: vista.item.id, etapa: e.target.value === '__fin' ? null : e.target.value })}
               >
@@ -110,7 +110,7 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
             <label className="flex items-center gap-1.5">
               <span className="text-tenue">Responsable</span>
               <select
-                className="rounded-md border border-linea bg-superficie px-2 py-1"
+                className="rounded-lg border border-linea bg-superficie px-2 py-1"
                 value={vista.item.responsableId ?? ''}
                 onChange={(e) => enviar('/api/acciones', { tipo: 'reasignar', itemId: vista.item.id, personId: e.target.value })}
               >
@@ -131,7 +131,7 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoDemo }) {
   );
 }
 
-function CamposProyecto({ pv, data }: { pv: ProjectView; data: EstadoDemo }) {
+function CamposProyecto({ pv, data }: { pv: ProjectView; data: EstadoApp }) {
   const campos = data.tpl.camposExtra.filter((c) => c.nivel === 'proyecto');
   if (!campos.length) return null;
   return (
@@ -151,15 +151,15 @@ function CamposProyecto({ pv, data }: { pv: ProjectView; data: EstadoDemo }) {
   );
 }
 
-export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; navegar: Navegar }) {
-  const { enviar } = useDemo();
+export function Proyecto({ id, data, navegar }: { id: string; data: EstadoApp; navegar: Navegar }) {
+  const { enviar } = useApp();
   const [corrigiendo, setCorrigiendo] = useState<StoredEvent | null>(null);
   const pv = data.proyectos.find((p) => p.project.id === id);
   const v = data.tpl.vocabulario;
   if (!pv) {
     return (
       <div className="py-10 text-center text-sm text-tenue">
-        {v.proyecto} no encontrada en este espacio. <button className="text-pino underline" onClick={() => navegar({ nombre: 'general' })}>Volver</button>
+        {v.proyecto} no encontrada en este espacio. <button className="text-marca-texto underline" onClick={() => navegar({ nombre: 'general' })}>Volver</button>
       </div>
     );
   }
@@ -172,16 +172,16 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; 
         <ArrowLeft className="h-4 w-4" aria-hidden /> {v.proyectos}
       </button>
 
-      <div className="rounded-lg border border-linea bg-superficie p-4">
+      <div className="rounded-xl border border-linea bg-superficie p-5">
         <div className="flex flex-wrap items-start justify-between gap-3">
           <div>
-            <h1 className="text-xl font-semibold">{nombreProyecto(v, pv.project)}</h1>
+            <h1 className="text-2xl font-semibold tracking-tight">{nombreProyecto(v, pv.project)}</h1>
             {pv.project.cliente && <p className="text-sm text-tenue">{pv.project.cliente}</p>}
           </div>
           <ChipEstado color={pv.color}>{pv.etiquetaEstado}</ChipEstado>
         </div>
         <div className="mt-4 flex items-center gap-3">
-          <Barra valor={pv.avance} className="h-3" color={pv.color === 'verde' ? 'pino' : pv.color} />
+          <Barra valor={pv.avance} className="h-2.5" color={pv.color === 'rojo' ? 'rojo' : 'tinta'} />
           <span className="text-lg font-semibold">{pct(pv.avance)}</span>
         </div>
         <p className="mt-1 text-xs text-tenue">Debería llevar {pct(pv.esperado)} según el tiempo transcurrido.</p>
@@ -192,7 +192,7 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; 
               <input
                 type="date"
                 aria-label="Fecha de entrega prometida"
-                className="rounded-md border border-linea bg-superficie px-1.5 py-0.5 text-sm"
+                className="rounded-lg border border-linea bg-superficie px-1.5 py-0.5 text-sm"
                 value={pv.project.fechaEntrega.slice(0, 10)}
                 onChange={(e) => e.target.value && enviar('/api/acciones', { tipo: 'cambiar_fecha', projectId: id, fecha: `${e.target.value}T18:00:00` })}
               />
@@ -204,7 +204,7 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; 
           </div>
           <div>
             <dt className="text-xs text-tenue">Ritmo reciente</dt>
-            <dd className="font-medium">{(pv.ritmo * 100).toFixed(1)} puntos/día</dd>
+            <dd className="font-medium">{pv.ritmo > 0 ? `~${(pv.ritmo * 100).toFixed(1)}% por día` : "Sin avances recientes"}</dd>
           </div>
         </dl>
         {pv.banderas.length > 0 && (
@@ -221,9 +221,9 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; 
 
       <CamposProyecto pv={pv} data={data} />
 
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
         <Panel titulo={`${v.elementos} (${pv.items.length})`}>
-          <ul className="divide-y divide-linea">
+          <ul className="divide-y divide-linea border-t border-linea">
             {pv.items.map((i) => (
               <Elemento key={i.item.id} vista={i} data={data} />
             ))}
@@ -231,9 +231,9 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoDemo; 
         </Panel>
         <Panel titulo="Línea de tiempo">
           {linea.length === 0 ? (
-            <p className="px-4 py-6 text-sm text-tenue">Todavía no hay reportes de {pv.project.nombre}.</p>
+            <p className="border-t border-linea px-5 py-6 text-sm text-tenue">Todavía no hay reportes de {pv.project.nombre}.</p>
           ) : (
-            <ul className="max-h-[640px] divide-y divide-linea overflow-y-auto">
+            <ul className="max-h-[640px] divide-y divide-linea overflow-y-auto border-t border-linea">
               {linea.map((ev) => (
                 <FilaEvento key={ev.id} ev={ev} data={data} onCorregir={setCorrigiendo} />
               ))}

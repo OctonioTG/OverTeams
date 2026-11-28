@@ -1,8 +1,8 @@
 'use client';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { ReglaAlerta, Vocabulario } from '@/core/types';
-import type { EstadoDemo } from '@/server/estado';
-import { useDemo } from '../estado-demo';
+import type { EstadoApp } from '@/server/estado';
+import { useApp } from '../estado-app';
 import { Boton, Panel } from '../ui';
 import { Personas } from './Personas';
 
@@ -24,10 +24,10 @@ function Campo({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-const entrada = 'w-full rounded-md border border-linea bg-superficie px-2 py-1.5 text-sm';
+const entrada = 'w-full rounded-lg border border-linea bg-superficie px-2 py-1.5 text-sm';
 
-function EditarEspacio({ data }: { data: EstadoDemo }) {
-  const { enviar } = useDemo();
+function EditarEspacio({ data }: { data: EstadoApp }) {
+  const { enviar } = useApp();
   const [nombre, setNombre] = useState(data.workspace.nombre);
   const [vocab, setVocab] = useState<Vocabulario>(data.tpl.vocabulario);
   const [etapas, setEtapas] = useState(data.tpl.etapasDefault.join('\n'));
@@ -53,10 +53,10 @@ function EditarEspacio({ data }: { data: EstadoDemo }) {
   const plantilla = data.templates.find((t) => t.id === data.workspace.templateId);
 
   return (
-    <Panel titulo="Espacio de trabajo" accion={<span className="text-xs text-tenue">Plantilla: {plantilla?.nombre}</span>}>
-      <div className="space-y-5 p-4">
+    <Panel titulo="Cómo se trabaja en este espacio" descripcion={`Plantilla: ${plantilla?.nombre}. Cambia los nombres, las etapas y cuándo avisar.`}>
+      <div className="space-y-5 border-t border-linea p-5">
         {data.workspace.templateId !== 'personalizado' && (
-          <p className="rounded-md bg-fondo px-3 py-2 text-xs text-tenue">
+          <p className="rounded-lg bg-fondo px-3 py-2 text-xs text-tenue">
             Este espacio usa la plantilla “{plantilla?.nombre}”. Lo que cambies aquí sobrescribe la plantilla solo para este espacio.
           </p>
         )}
@@ -108,7 +108,7 @@ function EditarEspacio({ data }: { data: EstadoDemo }) {
                     <input
                       type="number"
                       min={1}
-                      className="w-16 rounded-md border border-linea px-2 py-1"
+                      className="w-16 rounded-lg border border-linea px-2 py-1"
                       value={r.dias}
                       onChange={(e) => setReglas(reglas.map((x, j) => (j === i ? ({ ...x, dias: Number(e.target.value) } as ReglaAlerta) : x)))}
                     />
@@ -131,8 +131,8 @@ function EditarEspacio({ data }: { data: EstadoDemo }) {
   );
 }
 
-function Crear({ data }: { data: EstadoDemo }) {
-  const { enviar, setWsId, usuarioId } = useDemo();
+function Crear({ data }: { data: EstadoApp }) {
+  const { enviar, setWsId, usuarioId } = useApp();
   const v = data.tpl.vocabulario;
   const [espacio, setEspacio] = useState({ nombre: '', templateId: 'personalizado' });
   const [proyecto, setProyecto] = useState({ nombre: '', cliente: '', fechaEntrega: '' });
@@ -161,9 +161,9 @@ function Crear({ data }: { data: EstadoDemo }) {
   }
 
   return (
-    <div className="space-y-4">
-      <Panel titulo={`${v.generoProyecto === 'f' ? 'Nueva' : 'Nuevo'} ${v.proyecto.toLowerCase()}`}>
-        <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); crearProyecto(); }}>
+    <div className="grid grid-cols-1 gap-6 lg:grid-cols-2">
+      <Panel titulo={`${v.generoProyecto === 'f' ? 'Nueva' : 'Nuevo'} ${v.proyecto.toLowerCase()}`} descripcion={`Lo que entregas a un cliente: con fecha de entrega y ${v.elementos.toLowerCase()}.`}>
+        <form className="space-y-3 border-t border-linea p-5" onSubmit={(e) => { e.preventDefault(); crearProyecto(); }}>
           <Campo label="Nombre">
             <input className={entrada} value={proyecto.nombre} onChange={(e) => setProyecto({ ...proyecto, nombre: e.target.value })} required />
           </Campo>
@@ -175,12 +175,12 @@ function Crear({ data }: { data: EstadoDemo }) {
               <input type="date" className={entrada} value={proyecto.fechaEntrega} onChange={(e) => setProyecto({ ...proyecto, fechaEntrega: e.target.value })} required />
             </Campo>
           </div>
-          <Boton type="submit">Crear {v.proyecto.toLowerCase()}</Boton>
+          <Boton variante="primario" type="submit">Crear {v.proyecto.toLowerCase()}</Boton>
         </form>
       </Panel>
 
-      <Panel titulo={`Agregar ${v.elemento.toLowerCase()}`}>
-        <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); crearElemento(); }}>
+      <Panel titulo={`Agregar ${v.elemento.toLowerCase()}`} descripcion={`Cada ${v.elemento.toLowerCase()} avanza por las etapas y tiene un responsable.`}>
+        <form className="space-y-3 border-t border-linea p-5" onSubmit={(e) => { e.preventDefault(); crearElemento(); }}>
           <Campo label={v.proyecto}>
             <select className={entrada} value={elemento.projectId} onChange={(e) => setElemento({ ...elemento, projectId: e.target.value })} required>
               <option value="">Elige…</option>
@@ -217,12 +217,12 @@ function Crear({ data }: { data: EstadoDemo }) {
               </Campo>
             </div>
           </div>
-          <Boton type="submit">Agregar {v.elemento.toLowerCase()}</Boton>
+          <Boton variante="primario" type="submit">Agregar {v.elemento.toLowerCase()}</Boton>
         </form>
       </Panel>
 
-      <Panel titulo="Nuevo espacio de trabajo">
-        <form className="space-y-3 p-4" onSubmit={(e) => { e.preventDefault(); crearEspacio(); }}>
+      <Panel titulo="Nuevo espacio de trabajo" descripcion="Para otro equipo o negocio, con su propio vocabulario y etapas." className="lg:col-span-2">
+        <form className="space-y-3 border-t border-linea p-5" onSubmit={(e) => { e.preventDefault(); crearEspacio(); }}>
           <div className="grid gap-3 sm:grid-cols-2">
             <Campo label="Nombre">
               <input className={entrada} placeholder="ej. Agencia Brillo" value={espacio.nombre} onChange={(e) => setEspacio({ ...espacio, nombre: e.target.value })} required />
@@ -238,21 +238,19 @@ function Crear({ data }: { data: EstadoDemo }) {
             </Campo>
           </div>
           <p className="text-xs text-tenue">{data.templates.find((t) => t.id === espacio.templateId)?.descripcion}</p>
-          <Boton type="submit">Crear espacio</Boton>
+          <Boton variante="primario" type="submit">Crear espacio</Boton>
         </form>
       </Panel>
     </div>
   );
 }
 
-export function Configuracion({ data }: { data: EstadoDemo }) {
+export function Configuracion({ data }: { data: EstadoApp }) {
   return (
-    <div className="space-y-4">
+    <div className="space-y-6">
       <Personas data={data} />
-      <div className="grid gap-4 xl:grid-cols-2">
-        <EditarEspacio data={data} />
-        <Crear data={data} />
-      </div>
+      <Crear data={data} />
+      <EditarEspacio data={data} />
     </div>
   );
 }

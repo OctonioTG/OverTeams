@@ -4,8 +4,8 @@ import { Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { NOMBRE_CANAL } from '@/core/canales';
 import type { ChannelId, ChatChannelId, Rol } from '@/core/types';
-import type { EstadoDemo, PersonaVista } from '@/server/estado';
-import { useDemo } from '../estado-demo';
+import type { EstadoApp, PersonaVista } from '@/server/estado';
+import { useApp } from '../estado-app';
 import { Avatar, Boton, IconoCanal, Panel } from '../ui';
 
 const CANALES: ChatChannelId[] = ['whatsapp', 'discord', 'teams', 'telegram', 'email', 'web'];
@@ -27,14 +27,14 @@ type Formulario = {
 };
 
 const vacio: Formulario = { nombre: '', correo: '', rol: 'integrante', canal: 'whatsapp', identidades: {} };
-const entrada = 'w-full rounded-md border border-linea bg-superficie px-2 py-1.5 text-sm';
+const entrada = 'w-full rounded-lg border border-linea bg-superficie px-2 py-1.5 text-sm';
 
 function desdePersona(p: PersonaVista): Formulario {
   return { personId: p.id, nombre: p.nombre, correo: p.correo ?? '', rol: p.rol ?? 'integrante', canal: p.canal, identidades: { ...p.identidades } };
 }
 
-export function Personas({ data }: { data: EstadoDemo }) {
-  const { enviar } = useDemo();
+export function Personas({ data }: { data: EstadoApp }) {
+  const { enviar } = useApp();
   const [form, setForm] = useState<Formulario | null>(null);
   const [error, setError] = useState<string | null>(null);
   const v = data.tpl.vocabulario;
@@ -64,7 +64,7 @@ export function Personas({ data }: { data: EstadoDemo }) {
         </Boton>
       }
     >
-      <ul className="divide-y divide-linea">
+      <ul className="divide-y divide-linea border-t border-linea">
         {data.personas.map((p) => (
           <li key={p.id} className="flex items-center gap-3 px-4 py-2.5">
             <Avatar nombre={p.nombre} color={p.color} size="sm" />
@@ -90,7 +90,7 @@ export function Personas({ data }: { data: EstadoDemo }) {
 
       {form && (
         <form
-          className="space-y-3 border-t border-linea bg-fondo/50 p-4"
+          className="space-y-3 border-t border-linea bg-fondo p-4"
           onSubmit={(e) => {
             e.preventDefault();
             guardar();

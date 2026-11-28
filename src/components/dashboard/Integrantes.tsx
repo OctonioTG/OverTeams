@@ -1,11 +1,11 @@
 'use client';
 import { NOMBRE_CANAL } from '@/core/canales';
 import { hace } from '@/core/fechas';
-import type { EstadoDemo } from '@/server/estado';
+import type { EstadoApp } from '@/server/estado';
 import { Avatar, ChipEstado, IconoCanal, Panel, RielEtapas } from '../ui';
 import type { Navegar } from './comun';
 
-export function Integrantes({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
+export function Integrantes({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
   const v = data.tpl.vocabulario;
   const integrantes = data.personas.filter((p) => p.rol === 'integrante');
   const elementos = data.proyectos.flatMap((p) => p.items.map((i) => ({ ...i, proyecto: p })));

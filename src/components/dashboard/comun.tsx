@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { NOMBRE_CANAL } from '@/core/canales';
 import { fechaCorta, hace } from '@/core/fechas';
 import type { StoredEvent } from '@/core/types';
-import type { EstadoDemo } from '@/server/estado';
-import { useDemo } from '../estado-demo';
+import type { EstadoApp } from '@/server/estado';
+import { useApp } from '../estado-app';
 import { Boton, IconoCanal, cx } from '../ui';
 
 export type Vista =
@@ -18,19 +18,19 @@ export type Navegar = (v: Vista) => void;
 
 const ETIQUETA_TIPO: Record<string, string> = { avance: 'Avance', problema: 'Problema', duda: 'Duda', info: 'Info' };
 const COLOR_TIPO: Record<string, string> = {
-  avance: 'text-pino',
+  avance: 'text-verde',
   problema: 'text-rojo',
   duda: 'text-ambar',
   info: 'text-tenue',
 };
 
 /** Una fila de actividad: sirve para el feed general y para la línea de tiempo del proyecto. */
-export function FilaEvento({ ev, data, onCorregir }: { ev: StoredEvent; data: EstadoDemo; onCorregir?: (ev: StoredEvent) => void }) {
+export function FilaEvento({ ev, data, onCorregir }: { ev: StoredEvent; data: EstadoApp; onCorregir?: (ev: StoredEvent) => void }) {
   const persona = data.todasLasPersonas.find((p) => p.id === ev.personId);
   const tipo = ev.si?.type ?? 'info';
   const pendiente = ev.estado === 'pendiente_aclaracion';
   return (
-    <li className="flex gap-3 px-4 py-3">
+    <li className="flex gap-3 px-5 py-3.5">
       <span className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-fondo" title={NOMBRE_CANAL[ev.channel]}>
         <IconoCanal canal={ev.channel} />
       </span>
@@ -48,11 +48,11 @@ export function FilaEvento({ ev, data, onCorregir }: { ev: StoredEvent; data: Es
         <div className="mt-1 flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-tenue">
           <span>{persona?.nombre}</span>
           <span title={ev.receivedAt}>{hace(ev.receivedAt, new Date(data.now))}</span>
-          {ev.si && <span title="Confianza de la SI">Confianza de la SI: {Math.round(ev.si.confidence * 100)}%</span>}
-          {ev.corregidoPorPm && <span className="text-pino">Corregido por PM</span>}
+          {ev.si && ev.si.confidence < 0.6 && !pendiente && <span className="text-ambar" title={`Confianza de la Súper Inteligencia (SI): ${Math.round(ev.si.confidence * 100)}%`}>Revisar clasificación</span>}
+          {ev.corregidoPorPm && <span className="text-marca-texto">Corregido por PM</span>}
           {pendiente && <span className="text-ambar">Esperando aclaración</span>}
           {onCorregir && (
-            <button className="font-medium text-pino hover:underline" onClick={() => onCorregir(ev)}>
+            <button className="font-medium text-marca-texto hover:underline" onClick={() => onCorregir(ev)}>
               {pendiente || !ev.si?.itemId ? 'Clasificar' : 'Corregir'}
             </button>
           )}
@@ -60,7 +60,7 @@ export function FilaEvento({ ev, data, onCorregir }: { ev: StoredEvent; data: Es
       </div>
       {ev.imageUrl && (
         // eslint-disable-next-line @next/next/no-img-element
-        <img src={ev.imageUrl} alt="Foto del reporte" className="h-14 w-20 shrink-0 rounded-md border border-linea object-cover" />
+        <img src={ev.imageUrl} alt="Foto del reporte" className="h-14 w-20 shrink-0 rounded-lg border border-linea object-cover" />
       )}
     </li>
   );
@@ -68,7 +68,7 @@ export function FilaEvento({ ev, data, onCorregir }: { ev: StoredEvent; data: Es
 
 /** Diálogo para reasignar un evento mal clasificado a otro elemento/etapa. */
 export function DialogoCorregir({ ev, onCerrar }: { ev: StoredEvent; onCerrar: () => void }) {
-  const { data, enviar } = useDemo();
+  const { data, enviar } = useApp();
   const [itemId, setItemId] = useState(ev.si?.itemId ?? '');
   const [etapa, setEtapa] = useState(ev.si?.stage ?? '');
   if (!data) return null;
@@ -90,7 +90,7 @@ export function DialogoCorregir({ ev, onCerrar }: { ev: StoredEvent; onCerrar: (
         <p className="mt-1 text-sm text-tenue">“{ev.transcripcion ?? ev.text ?? 'Foto sin texto'}”</p>
         <label className="mt-4 block text-sm">
           <span className="font-medium">{v.elemento}</span>
-          <select className="mt-1 w-full rounded-md border border-linea px-2 py-1.5" value={itemId} onChange={(e) => setItemId(e.target.value)}>
+          <select className="mt-1 w-full rounded-lg border border-linea px-2 py-1.5" value={itemId} onChange={(e) => setItemId(e.target.value)}>
             <option value="">Elige…</option>
             {data.proyectos.map((p) => (
               <optgroup key={p.project.id} label={`${p.project.codigo} ${p.project.nombre}`}>
@@ -105,7 +105,7 @@ export function DialogoCorregir({ ev, onCerrar }: { ev: StoredEvent; onCerrar: (
         </label>
         <label className="mt-3 block text-sm">
           <span className="font-medium">Etapa que se terminó</span>
-          <select className="mt-1 w-full rounded-md border border-linea px-2 py-1.5" value={etapa} onChange={(e) => setEtapa(e.target.value)}>
+          <select className="mt-1 w-full rounded-lg border border-linea px-2 py-1.5" value={etapa} onChange={(e) => setEtapa(e.target.value)}>
             <option value="">Solo adjuntar (no cambia etapas)</option>
             {(vistaItem?.etapas ?? data.tpl.etapasDefault).map((e) => (
               <option key={e} value={e}>

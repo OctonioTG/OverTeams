@@ -17,7 +17,7 @@ export type AlertaVista =
   | { tipo: 'bandera'; clave: string; texto: string; projectId: string }
   | { tipo: 'evento'; evento: StoredEvent; notificationId?: string };
 
-export type EstadoDemo = {
+export type EstadoApp = {
   now: string;
   /** true si hay login (Clerk): se oculta el selector de usuario. */
   login: boolean;
@@ -39,7 +39,7 @@ export type EstadoDemo = {
   tarjetas: { activos: number; atrasados: number; entregasSemana: number; metrica: Metrica };
 };
 
-export function construirEstado(db: Db, workspaceId: string | null, now = new Date(), persona?: Person): EstadoDemo {
+export function construirEstado(db: Db, workspaceId: string | null, now = new Date(), persona?: Person): EstadoApp {
   // Con sesión, solo se ven los espacios donde la persona es miembro.
   const visibles = persona ? db.workspaces.filter((w) => persona.membresias.some((m) => m.workspaceId === w.id)) : db.workspaces;
   const workspace = visibles.find((w) => w.id === workspaceId) ?? visibles[0];

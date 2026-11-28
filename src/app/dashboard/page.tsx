@@ -1,11 +1,10 @@
 'use client';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { Suspense, useCallback } from 'react';
-import { ChatPm } from '@/components/chat/ChatPm';
+import { AppShell } from '@/components/AppShell';
 import type { Vista } from '@/components/dashboard/comun';
 import { Dashboard } from '@/components/dashboard/Dashboard';
-import { Encabezado } from '@/components/Encabezado';
-import { DemoProvider } from '@/components/estado-demo';
+import { AppProvider } from '@/components/estado-app';
 
 function vistaDesdeUrl(params: URLSearchParams): Vista {
   const nombre = params.get('vista');
@@ -29,22 +28,18 @@ function Contenido() {
     [router],
   );
   return (
-    <main className="mx-auto grid max-w-[1600px] gap-5 px-4 py-4 2xl:grid-cols-[minmax(0,1fr)_400px]">
+    <AppShell vista={vista} navegar={navegar}>
       <Dashboard vista={vista} navegar={navegar} />
-      <aside className="hidden 2xl:block" aria-label="Chat del PM">
-        <ChatPm alto="h-[640px]" />
-      </aside>
-    </main>
+    </AppShell>
   );
 }
 
 export default function DashboardPage() {
   return (
-    <DemoProvider>
-      <Encabezado />
+    <AppProvider>
       <Suspense>
         <Contenido />
       </Suspense>
-    </DemoProvider>
+    </AppProvider>
   );
 }

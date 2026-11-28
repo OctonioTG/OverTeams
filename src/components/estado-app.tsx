@@ -6,10 +6,10 @@
 import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { post } from '@/lib/api';
-import type { EstadoDemo } from '@/server/estado';
+import type { EstadoApp } from '@/server/estado';
 
 type Ctx = {
-  data: EstadoDemo | null;
+  data: EstadoApp | null;
   wsId: string | null;
   setWsId: (id: string) => void;
   usuarioId: string | null;
@@ -36,8 +36,8 @@ function guardar(clave: string, valor: string) {
   }
 }
 
-export function DemoProvider({ children }: { children: ReactNode }) {
-  const [data, setData] = useState<EstadoDemo | null>(null);
+export function AppProvider({ children }: { children: ReactNode }) {
+  const [data, setData] = useState<EstadoApp | null>(null);
   const [wsId, setWsIdState] = useState<string | null>(null);
   const [usuarioId, setUsuarioIdState] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
@@ -60,7 +60,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
         if (codigo === 'sin_sesion') return router.replace('/entrar');
       }
       if (!r.ok) throw new Error(`Error ${r.status}`);
-      const nuevo = (await r.json()) as EstadoDemo;
+      const nuevo = (await r.json()) as EstadoApp;
       setData(nuevo);
       setError(null);
     } catch (e) {
@@ -117,8 +117,8 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   return <DemoContext.Provider value={value}>{children}</DemoContext.Provider>;
 }
 
-export function useDemo(): Ctx {
+export function useApp(): Ctx {
   const ctx = useContext(DemoContext);
-  if (!ctx) throw new Error('useDemo debe usarse dentro de DemoProvider');
+  if (!ctx) throw new Error('useApp debe usarse dentro de AppProvider');
   return ctx;
 }

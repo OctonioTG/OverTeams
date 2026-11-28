@@ -1,43 +1,78 @@
 'use client';
-import { AlertTriangle, CheckCircle2, CircleHelp, FileText } from 'lucide-react';
+import { AlertTriangle, ArrowRight, Check, CheckCircle2, CircleHelp, Send } from 'lucide-react';
 import { useState } from 'react';
 import { NOMBRE_CANAL } from '@/core/canales';
 import { hace } from '@/core/fechas';
 import type { StoredEvent } from '@/core/types';
 import { activos, atrasados } from '@/core/vocab';
-import type { AlertaVista, EstadoDemo } from '@/server/estado';
-import { useDemo } from '../estado-demo';
-import { Avatar, Barra, Boton, ChipEstado, Panel, TextoChat, moneda, pct } from '../ui';
+import type { AlertaVista, EstadoApp } from '@/server/estado';
+import { useApp } from '../estado-app';
+import { Avatar, Barra, Boton, ChipEstado, Panel, TextoChat, cx, moneda, pct } from '../ui';
 import { DialogoCorregir, FechasProyecto, FilaEvento, type Navegar } from './comun';
 
-function Tarjetas({ data }: { data: EstadoDemo }) {
+/** Guía para un espacio recién creado: qué falta para que empiece a funcionar. */
+function PrimerosPasos({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
   const v = data.tpl.vocabulario;
-  const { tarjetas: t } = data;
-  const items = [
+  const pasos = [
+    { hecho: data.personas.some((p) => p.rol === 'integrante'), texto: `Agrega a tu equipo con su número de WhatsApp`, accion: 'Agregar personas' },
+    { hecho: data.proyectos.length > 0, texto: `Crea ${v.generoProyecto === 'f' ? 'tu primera' : 'tu primer'} ${v.proyecto.toLowerCase()} y sus ${v.elementos.toLowerCase()}`, accion: `Crear ${v.proyecto.toLowerCase()}` },
+    { hecho: data.eventos.length > 0, texto: 'Pide a tu equipo que mande su avance al WhatsApp de Over Teams', accion: null },
+  ];
+  if (pasos.every((p) => p.hecho)) return null;
+  return (
+    <section className="mb-6 overflow-hidden rounded-xl bg-noche text-white">
+      <div className="px-5 pb-2 pt-5 sm:px-6">
+        <h2 className="text-lg font-semibold">Pon a andar {data.workspace.nombre}</h2>
+        <p className="mt-1 text-sm text-noche-tenue">Tu equipo reporta por WhatsApp como siempre; Over Teams arma el avance solo.</p>
+      </div>
+      <ol className="divide-y divide-noche-linea">
+        {pasos.map((p, i) => (
+          <li key={i} className="flex items-center gap-3 px-5 py-3.5 sm:px-6">
+            <span className={cx('flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-sm font-semibold', p.hecho ? 'bg-marca text-white' : 'border border-noche-linea text-noche-tenue')}>
+              {p.hecho ? <Check className="h-4 w-4" aria-hidden /> : i + 1}
+            </span>
+            <span className={cx('flex-1 text-sm', p.hecho && 'text-noche-tenue line-through')}>{p.texto}</span>
+            {!p.hecho && p.accion && (
+              <button onClick={() => navegar({ nombre: 'configuracion' })} className="hidden items-center gap-1 rounded-lg bg-marca px-3 py-1.5 text-sm font-medium hover:bg-marca-oscuro sm:inline-flex">
+                {p.accion} <ArrowRight className="h-4 w-4" aria-hidden />
+              </button>
+            )}
+          </li>
+        ))}
+      </ol>
+    </section>
+  );
+}
+
+function Cifras({ data }: { data: EstadoApp }) {
+  const v = data.tpl.vocabulario;
+  const t = data.tarjetas;
+  const cifras = [
     { etiqueta: activos(v), valor: String(t.activos) },
     { etiqueta: atrasados(v), valor: String(t.atrasados), alerta: t.atrasados > 0 },
-    { etiqueta: 'Entregas esta semana', valor: String(t.entregasSemana) },
+    { etiqueta: 'Entregas en 7 días', valor: String(t.entregasSemana) },
     { etiqueta: t.metrica.etiqueta, valor: t.metrica.formato === 'moneda' ? moneda(t.metrica.valor) : String(t.metrica.valor) },
   ];
   return (
-    <div className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-linea bg-linea lg:grid-cols-4">
-      {items.map((i) => (
-        <div key={i.etiqueta} className="bg-superficie px-4 py-3">
-          <p className="text-xs text-tenue">{i.etiqueta}</p>
-          <p className={`mt-0.5 text-2xl font-semibold ${i.alerta ? 'text-rojo' : ''}`}>{i.valor}</p>
+    <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+      {cifras.map((c) => (
+        <div key={c.etiqueta} className="rounded-xl border border-linea bg-superficie px-4 py-4">
+          <p className="text-xs text-tenue">{c.etiqueta}</p>
+          <p className={cx('mt-1 text-2xl font-semibold tracking-tight sm:text-3xl', c.alerta && 'text-rojo')}>{c.valor}</p>
         </div>
       ))}
     </div>
   );
 }
 
-function AlertaEvento({ a, data }: { a: Extract<AlertaVista, { tipo: 'evento' }>; data: EstadoDemo }) {
-  const { enviar, usuarioId } = useDemo();
+function AlertaEvento({ a, data }: { a: Extract<AlertaVista, { tipo: 'evento' }>; data: EstadoApp }) {
+  const { enviar, usuarioId } = useApp();
   const [respuesta, setRespuesta] = useState('');
   const [abierto, setAbierto] = useState(false);
   const ev = a.evento;
   const persona = data.todasLasPersonas.find((p) => p.id === ev.personId);
-  const Icono = ev.si?.type === 'problema' ? AlertTriangle : CircleHelp;
+  const problema = ev.si?.type === 'problema';
+  const Icono = problema ? AlertTriangle : CircleHelp;
 
   async function responder() {
     if (!respuesta.trim() || !a.notificationId) return;
@@ -47,20 +82,20 @@ function AlertaEvento({ a, data }: { a: Extract<AlertaVista, { tipo: 'evento' }>
   }
 
   return (
-    <li className="px-4 py-3">
-      <div className="flex gap-2.5">
-        <Icono className={`mt-0.5 h-4 w-4 shrink-0 ${ev.si?.type === 'problema' ? 'text-rojo' : 'text-ambar'}`} aria-hidden />
+    <li className="px-5 py-3.5">
+      <div className="flex gap-3">
+        <span className={cx('mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-full', problema ? 'bg-rojo-suave text-rojo' : 'bg-ambar-suave text-ambar')}>
+          <Icono className="h-4 w-4" aria-hidden />
+        </span>
         <div className="min-w-0 flex-1">
           <p className="text-sm">
-            <strong>{persona?.nombre}</strong>: “{ev.transcripcion ?? ev.text ?? 'Foto'}”
+            <span className="font-medium">{persona?.nombre}</span> <span className="text-tenue">{problema ? 'reportó un problema' : 'tiene una duda'} · {hace(ev.receivedAt, new Date(data.now))}</span>
           </p>
-          <p className="text-xs text-tenue">
-            {ev.si?.summary.split(':')[0]} · {hace(ev.receivedAt, new Date(data.now))}
-          </p>
-          <div className="mt-1.5 flex gap-3 text-xs">
+          <p className="mt-0.5 text-sm">“{ev.transcripcion ?? ev.text ?? 'Foto'}”</p>
+          <div className="mt-2 flex gap-4 text-xs font-medium">
             {a.notificationId && (
-              <button className="font-medium text-pino hover:underline" onClick={() => setAbierto((x) => !x)}>
-                Responder a {persona?.nombre}
+              <button className="text-marca-texto hover:underline" onClick={() => setAbierto((x) => !x)}>
+                Responder
               </button>
             )}
             <button className="text-tenue hover:text-tinta hover:underline" onClick={() => enviar('/api/acciones', { tipo: 'resolver_evento', eventId: ev.id })}>
@@ -77,13 +112,13 @@ function AlertaEvento({ a, data }: { a: Extract<AlertaVista, { tipo: 'evento' }>
             >
               <input
                 autoFocus
-                className="min-w-0 flex-1 rounded-md border border-linea px-2 py-1 text-sm"
-                placeholder={persona ? `Le llega por ${NOMBRE_CANAL[persona.canal]}` : 'Respuesta'}
+                className="min-w-0 flex-1 rounded-lg border border-linea px-3 py-2 text-sm"
+                placeholder={persona ? `Le llega a ${persona.nombre} por ${NOMBRE_CANAL[persona.canal]}` : 'Respuesta'}
                 value={respuesta}
                 onChange={(e) => setRespuesta(e.target.value)}
               />
-              <Boton variante="primario" type="submit">
-                Enviar
+              <Boton variante="primario" type="submit" aria-label="Enviar respuesta">
+                <Send className="h-4 w-4" aria-hidden />
               </Boton>
             </form>
           )}
@@ -93,22 +128,25 @@ function AlertaEvento({ a, data }: { a: Extract<AlertaVista, { tipo: 'evento' }>
   );
 }
 
-function Alertas({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
+function Atencion({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
   return (
-    <Panel titulo={`Alertas (${data.alertas.length})`}>
+    <Panel titulo="Necesitan tu atención" descripcion={data.alertas.length ? `${data.alertas.length} pendiente${data.alertas.length === 1 ? '' : 's'}` : undefined}>
       {data.alertas.length === 0 ? (
-        <p className="flex items-center gap-2 px-4 py-6 text-sm text-tenue">
-          <CheckCircle2 className="h-4 w-4 text-verde" aria-hidden /> Sin alertas. Todo va según lo previsto.
+        <p className="flex items-center gap-2 px-5 pb-5 text-sm text-tenue">
+          <CheckCircle2 className="h-4 w-4 text-verde" aria-hidden /> Nada pendiente. Todo va según lo previsto.
         </p>
       ) : (
-        <ul className="divide-y divide-linea">
+        <ul className="divide-y divide-linea border-t border-linea">
           {data.alertas.map((a) =>
             a.tipo === 'evento' ? (
               <AlertaEvento key={a.evento.id} a={a} data={data} />
             ) : (
               <li key={a.clave}>
-                <button className="w-full px-4 py-2.5 text-left text-sm hover:bg-fondo" onClick={() => navegar({ nombre: 'proyecto', id: a.projectId })}>
-                  <TextoChat texto={a.texto} />
+                <button className="flex w-full gap-3 px-5 py-3.5 text-left text-sm hover:bg-fondo" onClick={() => navegar({ nombre: 'proyecto', id: a.projectId })}>
+                  <span className={cx('mt-1.5 h-2 w-2 shrink-0 rounded-full', a.texto.startsWith('🔴') ? 'bg-rojo' : 'bg-ambar-punto')} aria-hidden />
+                  <span className="min-w-0 flex-1">
+                    <TextoChat texto={a.texto.replace(/^\S+\s/, '')} />
+                  </span>
                 </button>
               </li>
             ),
@@ -119,89 +157,106 @@ function Alertas({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
   );
 }
 
-function ListaProyectos({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
+function ListaProyectos({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
   const v = data.tpl.vocabulario;
   return (
-    <Panel titulo={v.proyectos}>
-      {data.proyectos.length === 0 && <p className="px-4 py-6 text-sm text-tenue">Aún no hay {v.proyectos.toLowerCase()}. Créalas desde Configuración.</p>}
-      <ul className="divide-y divide-linea">
-        {data.proyectos.map((p) => {
-          const responsables = [...new Set(p.items.map((i) => i.item.responsableId).filter(Boolean))].map((id) => data.todasLasPersonas.find((x) => x.id === id)!).filter(Boolean);
-          return (
-            <li key={p.project.id}>
-              <button className="grid w-full grid-cols-[1fr_auto] gap-x-4 gap-y-1.5 px-4 py-3 text-left hover:bg-fondo sm:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)_auto]" onClick={() => navegar({ nombre: 'proyecto', id: p.project.id })}>
-                <div className="min-w-0">
-                  <p className="truncate text-sm font-medium">
-                    <span className="mr-1.5 text-tenue">{p.project.codigo}</span>
-                    {p.project.nombre}
-                  </p>
-                  <p className="truncate text-xs text-tenue">
-                    {p.etapasEnCurso.length ? p.etapasEnCurso.join(', ') : 'Terminado'}
-                    {p.project.cliente ? ` · ${p.project.cliente}` : ''}
-                  </p>
-                </div>
-                <div className="order-last col-span-2 flex items-center gap-2 sm:order-none sm:col-span-1">
-                  <Barra valor={p.avance} color={p.color === 'verde' ? 'pino' : p.color} />
-                  <span className="w-9 text-right text-xs font-medium">{pct(p.avance)}</span>
-                </div>
-                <div className="flex flex-col items-end gap-1">
-                  <ChipEstado color={p.color}>{p.etiquetaEstado}</ChipEstado>
-                  <div className="flex -space-x-1.5">
-                    {responsables.map((r) => (
-                      <span key={r.id} title={r.nombre} className="rounded-full ring-2 ring-superficie">
-                        <Avatar nombre={r.nombre} color={r.color} size="sm" />
-                      </span>
-                    ))}
-                  </div>
-                </div>
-                <div className="col-span-2 -mt-1 sm:col-span-3">
-                  <FechasProyecto entrega={p.project.fechaEntrega} estimada={p.estimada} />
-                </div>
-              </button>
-            </li>
-          );
-        })}
-      </ul>
+    <Panel titulo={v.proyectos} descripcion={`Ordenad${v.generoProyecto === 'f' ? 'as' : 'os'} por fecha de entrega`}>
+      {data.proyectos.length === 0 ? (
+        <p className="px-5 pb-5 text-sm text-tenue">
+          Todavía no hay {v.proyectos.toLowerCase()}. Créal{v.generoProyecto === 'f' ? 'as' : 'os'} en Configuración.
+        </p>
+      ) : (
+        <ul className="divide-y divide-linea border-t border-linea">
+          {[...data.proyectos]
+            .sort((a, b) => a.project.fechaEntrega.localeCompare(b.project.fechaEntrega))
+            .map((p) => {
+              const responsables = [...new Set(p.items.map((i) => i.item.responsableId).filter(Boolean))].map((id) => data.todasLasPersonas.find((x) => x.id === id)).filter((x): x is NonNullable<typeof x> => Boolean(x));
+              return (
+                <li key={p.project.id}>
+                  <button className="w-full px-5 py-4 text-left transition-colors hover:bg-fondo" onClick={() => navegar({ nombre: 'proyecto', id: p.project.id })}>
+                    <div className="flex items-start justify-between gap-3">
+                      <div className="min-w-0">
+                        <p className="truncate font-medium">
+                          {p.project.nombre}
+                          <span className="ml-2 text-xs font-normal text-tenue">{p.project.codigo}</span>
+                        </p>
+                        <p className="truncate text-xs text-tenue">{p.etapasEnCurso.length ? `En ${p.etapasEnCurso.join(', ')}` : 'Terminado'}</p>
+                      </div>
+                      <ChipEstado color={p.color}>{p.etiquetaEstado}</ChipEstado>
+                    </div>
+                    <div className="mt-3 flex items-center gap-3">
+                      <Barra valor={p.avance} color={p.color === 'rojo' ? 'rojo' : 'tinta'} />
+                      <span className="w-10 shrink-0 text-right text-sm font-semibold">{pct(p.avance)}</span>
+                    </div>
+                    <div className="mt-2 flex items-center justify-between gap-3">
+                      <FechasProyecto entrega={p.project.fechaEntrega} estimada={p.estimada} />
+                      <div className="flex -space-x-1.5">
+                        {responsables.map((r) => (
+                          <span key={r.id} title={r.nombre} className="rounded-full ring-2 ring-superficie">
+                            <Avatar nombre={r.nombre} color={r.color} size="sm" />
+                          </span>
+                        ))}
+                      </div>
+                    </div>
+                  </button>
+                </li>
+              );
+            })}
+        </ul>
+      )}
     </Panel>
   );
 }
 
-export function General({ data, navegar }: { data: EstadoDemo; navegar: Navegar }) {
-  const { enviar, usuarioId } = useDemo();
+export function General({ data, navegar }: { data: EstadoApp; navegar: Navegar }) {
+  const { enviar, usuarioId } = useApp();
   const [corrigiendo, setCorrigiendo] = useState<StoredEvent | null>(null);
   const [generando, setGenerando] = useState(false);
+  const [enviado, setEnviado] = useState(false);
+  const yo = data.personas.find((p) => p.id === data.yo);
+  const esPm = !data.login || yo?.rol === 'pm';
 
   async function resumen() {
     setGenerando(true);
     try {
       await enviar('/api/resumen', { workspaceId: data.workspace.id, pmId: usuarioId });
+      setEnviado(true);
+      setTimeout(() => setEnviado(false), 3000);
     } finally {
       setGenerando(false);
     }
   }
 
   return (
-    <div className="space-y-4">
-      <Tarjetas data={data} />
-      <div className="grid gap-4 xl:grid-cols-[minmax(0,1.5fr)_minmax(0,1fr)]">
-        <div className="space-y-4">
+    <div className="space-y-6">
+      {esPm && <PrimerosPasos data={data} navegar={navegar} />}
+      <Cifras data={data} />
+      <div className="grid grid-cols-1 gap-6 xl:grid-cols-[minmax(0,1.45fr)_minmax(0,1fr)]">
+        <div className="order-2 space-y-6 xl:order-1">
           <ListaProyectos data={data} navegar={navegar} />
         </div>
-        <div className="space-y-4">
-          <Alertas data={data} navegar={navegar} />
+        <div className="order-1 space-y-6 xl:order-2">
+          <Atencion data={data} navegar={navegar} />
           <Panel
             titulo="Actividad reciente"
+            descripcion="Lo que el equipo reportó por sus canales"
             accion={
-              <Boton variante="suave" onClick={resumen} disabled={generando || !usuarioId} title="Manda al PM el resumen agrupado por proyecto">
-                <FileText className="h-4 w-4" aria-hidden /> Generar resumen del día
-              </Boton>
+              esPm && (
+                <Boton variante="suave" className="shrink-0 whitespace-nowrap" onClick={resumen} disabled={generando || !usuarioId} title="Te manda por tu canal el resumen agrupado por proyecto">
+                  {enviado ? "Enviado" : "Enviarme resumen"}
+                </Boton>
+              )
             }
           >
-            <ul className="max-h-[560px] divide-y divide-linea overflow-y-auto">
-              {data.eventos.slice(0, 40).map((ev) => (
-                <FilaEvento key={ev.id} ev={ev} data={data} onCorregir={setCorrigiendo} />
-              ))}
-            </ul>
+            {data.eventos.length === 0 ? (
+              <p className="px-5 pb-5 text-sm text-tenue">Aún no llegan reportes. Cuando tu equipo escriba al WhatsApp de Over Teams, aparecerán aquí.</p>
+            ) : (
+              <ul className="max-h-[620px] divide-y divide-linea overflow-y-auto border-t border-linea">
+                {data.eventos.slice(0, 40).map((ev) => (
+                  <FilaEvento key={ev.id} ev={ev} data={data} onCorregir={esPm ? setCorrigiendo : undefined} />
+                ))}
+              </ul>
+            )}
           </Panel>
         </div>
       </div>
