@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="480" height="360" viewBox="0 0 480 360">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#efdcc0"/><stop offset="1" stop-color="#a9774a"/></linearGradient></defs>
+  <rect width="480" height="360" fill="url(#g)"/>
+  <g fill="none" stroke="#5c3a1a" stroke-width="8" stroke-linecap="round"><path d="M110 70v190M110 170h90v90M200 170v-10"/><path d="M220 70v190M220 170h90v90"/><path d="M330 70v190M330 170h90v90"/></g>
+  <rect x="0" y="300" width="480" height="60" fill="rgba(0,0,0,0.35)"/>
+  <text x="24" y="338" font-family="system-ui, sans-serif" font-size="22" fill="#fff">📷 Foto de ejemplo · Sillas</text>
+</svg>
