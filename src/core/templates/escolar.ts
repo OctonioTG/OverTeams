@@ -28,6 +28,7 @@ export const escolar: WorkspaceTemplate = {
   ],
   reglasAlerta: [{ id: 'detenido', tipo: 'detenido', dias: 2, etiqueta: 'Detenido' }],
   metrica: { tipo: 'elementos_en_etapa', etiqueta: 'En revisión', etapa: 'Revisión' },
+  consultasPm: ['¿cómo va el trabajo de huertos?', '¿qué hizo Mateo hoy?', '¿qué está atrasado?', 'pásale la presentación a Valeria'],
   mensajesRapidos: [
     { etiqueta: 'Valeria: borrador', texto: 'ya terminé el borrador del marco teórico', personaId: 'p-valeria', channel: 'whatsapp' },
     { etiqueta: 'Mateo: duda', texto: 'duda: ¿la presentación lleva bibliografía?', personaId: 'p-mateo', channel: 'discord' },

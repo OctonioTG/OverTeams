@@ -32,5 +32,6 @@ export const construccion: WorkspaceTemplate = {
   ],
   reglasAlerta: [{ id: 'detenido', tipo: 'detenido', dias: 3, etiqueta: 'Detenido' }],
   metrica: { tipo: 'diferencia_campos', etiqueta: 'Presupuesto disponible', campoA: 'presupuesto', campoB: 'ejercido', formato: 'moneda' },
+  consultasPm: ['¿qué está atrasado?', '¿qué se entrega esta semana?'],
   mensajesRapidos: [],
 };

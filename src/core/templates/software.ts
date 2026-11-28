@@ -55,6 +55,7 @@ export const software: WorkspaceTemplate = {
   },
   etapaFinalAutomatica: true,
   metrica: { tipo: 'elementos_en_etapa', etiqueta: 'PRs abiertos', etapa: 'En revisión (PR)' },
+  consultasPm: ['¿cómo va la epic de pagos?', '¿qué se entrega esta semana?', '¿qué hizo Diego hoy?', '¿qué está atrasado?', '¿quién está bloqueado?', 'pásale los reportes a Ana', 'cambia la entrega del panel al 10 de diciembre'],
   mensajesRapidos: [
     { etiqueta: 'Ana: bloqueada checkout', texto: 'estoy bloqueada con el checkout, no responde la API de pagos', personaId: 'p-ana', channel: 'teams' },
     { etiqueta: 'Diego: terminé el login', texto: 'terminé el formulario de login', personaId: 'p-diego', channel: 'discord' },

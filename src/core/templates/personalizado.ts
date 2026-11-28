@@ -25,5 +25,6 @@ export const personalizado: WorkspaceTemplate = {
   ],
   reglasAlerta: [{ id: 'detenido', tipo: 'detenido', dias: 3, etiqueta: 'Detenido' }],
   metrica: { tipo: 'elementos_en_etapa', etiqueta: 'En revisión', etapa: 'Revisión' },
+  consultasPm: ['¿qué está atrasado?', '¿qué se entrega esta semana?', '¿quién está bloqueado?'],
   mensajesRapidos: [],
 };

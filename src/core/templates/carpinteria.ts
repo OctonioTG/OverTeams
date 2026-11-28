@@ -66,6 +66,7 @@ export const carpinteria: WorkspaceTemplate = {
     },
   ],
   metrica: { tipo: 'diferencia_campos', etiqueta: 'Por cobrar', campoA: 'total', campoB: 'pagado', formato: 'moneda' },
+  consultasPm: ['¿cómo va la cocina Ramírez?', '¿qué se entrega esta semana?', '¿qué hizo Juan hoy?', 'mándame las fotos de la puerta Soto', '¿qué está atrasado?', '¿quién está bloqueado?', 'pásale la isla a Pedro', 'cambia la entrega del closet al 5 de diciembre', 'resumen del día'],
   mensajesRapidos: [
     { etiqueta: 'Juan: lijé la alacena', texto: 'ya lijé la alacena de los Ramírez', personaId: 'p-juan', channel: 'whatsapp' },
     { etiqueta: 'Juan: faltan bisagras', texto: 'me faltan las bisagras del closet', personaId: 'p-juan', channel: 'whatsapp' },

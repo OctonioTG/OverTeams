@@ -100,6 +100,8 @@ export type WorkspaceTemplate = {
   etapaFinalAutomatica?: boolean;
   metrica: MetricaPlantilla;
   mensajesRapidos: MensajeRapido[];
+  /** Preguntas de ejemplo para el chat del PM. */
+  consultasPm: string[];
 };
 
 /* ───────────── Datos ───────────── */
