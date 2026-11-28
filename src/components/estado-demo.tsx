@@ -3,6 +3,7 @@
  * Estado compartido de la demo: espacio de trabajo activo, usuario actual y
  * los datos que se refrescan en vivo (polling cada 1.5 s).
  */
+import { useRouter } from 'next/navigation';
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { post } from '@/lib/api';
 import type { EstadoDemo } from '@/server/estado';
@@ -41,6 +42,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const [usuarioId, setUsuarioIdState] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
   const wsRef = useRef<string | null>(null);
+  const router = useRouter();
 
   useEffect(() => {
     const ws = leer('overteams.ws');
@@ -52,6 +54,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const refrescar = useCallback(async () => {
     try {
       const r = await fetch(`/api/estado${wsRef.current ? `?ws=${encodeURIComponent(wsRef.current)}` : ''}`, { cache: 'no-store' });
+      if (r.status === 401 || r.status === 403) {
+        const { codigo } = (await r.json().catch(() => ({}))) as { codigo?: string };
+        if (codigo === 'sin_persona') return router.replace('/bienvenida');
+        if (codigo === 'sin_sesion') return router.replace('/entrar');
+      }
       if (!r.ok) throw new Error(`Error ${r.status}`);
       const nuevo = (await r.json()) as EstadoDemo;
       setData(nuevo);
@@ -59,7 +66,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     } catch (e) {
       setError((e as Error).message);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     refrescar();
@@ -70,6 +77,11 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   // El usuario actual por defecto es el PM del espacio.
   useEffect(() => {
     if (!data) return;
+    // Con login, el usuario actual es siempre quien inició sesión.
+    if (data.yo) {
+      if (usuarioId !== data.yo) setUsuarioIdState(data.yo);
+      return;
+    }
     const valido = data.personas.find((p) => p.id === usuarioId && p.rol === 'pm');
     if (!valido) {
       const pm = data.personas.find((p) => p.rol === 'pm');

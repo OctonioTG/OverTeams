@@ -1,5 +1,6 @@
 import { redirect } from 'next/navigation';
+import { loginActivo } from '@/server/config';
 
 export default function Inicio() {
-  redirect('/demo');
+  redirect(loginActivo() ? '/dashboard' : '/demo');
 }

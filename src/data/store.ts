@@ -66,3 +66,8 @@ export function useTestDb(db: Db): void {
   estado.persistir = false;
   estado.db = db;
 }
+
+/** true mientras los datos vengan del archivo local con los datos de ejemplo. */
+export function usaDatosDeEjemplo(): boolean {
+  return true;
+}

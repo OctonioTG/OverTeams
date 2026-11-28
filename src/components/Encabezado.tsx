@@ -1,4 +1,5 @@
 'use client';
+import { UserButton } from '@clerk/nextjs';
 import { RotateCcw, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
@@ -51,6 +52,7 @@ export function Encabezado() {
               ))}
             </select>
           </label>
+          {!data?.login && (
           <label className="flex items-center gap-1.5">
             <span className="text-tenue">Viendo como</span>
             <select className="rounded-md border border-linea bg-superficie px-2 py-1" value={usuarioId ?? ''} onChange={(e) => setUsuarioId(e.target.value)}>
@@ -61,6 +63,7 @@ export function Encabezado() {
               ))}
             </select>
           </label>
+          )}
           <span
             className="hidden items-center gap-1 rounded-full bg-pino-suave px-2.5 py-1 text-xs text-pino md:inline-flex"
             title={data?.motor === 'claude' ? 'La Súper Inteligencia (SI) usa Claude' : 'La Súper Inteligencia (SI) usa reglas locales; agrega ANTHROPIC_API_KEY para usar Claude'}
@@ -68,9 +71,13 @@ export function Encabezado() {
             <Sparkles className="h-3 w-3" aria-hidden />
             SI: {data?.motor === 'claude' ? 'Claude' : 'reglas locales'}
           </span>
+          {data?.login ? (
+            <UserButton />
+          ) : (
           <button onClick={reiniciar} className="rounded-md p-1.5 text-tenue hover:bg-fondo hover:text-tinta" title="Restaurar datos de ejemplo" aria-label="Restaurar datos de ejemplo">
             <RotateCcw className="h-4 w-4" />
           </button>
+          )}
         </div>
       </div>
     </header>

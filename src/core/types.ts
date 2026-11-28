@@ -129,6 +129,10 @@ export type Person = {
   identidades: Partial<Record<ChannelId, string>>;
   membresias: Membresia[];
   color: string;
+  /** Correo con el que entra al dashboard (se liga a su cuenta de Clerk). */
+  correo?: string;
+  /** Id del usuario en Clerk, una vez que entró por primera vez. */
+  clerkUserId?: string;
 };
 
 export type ValorCampo = number | string;
