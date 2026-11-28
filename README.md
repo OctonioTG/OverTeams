@@ -1,4 +1,4 @@
-# Rastreador de avances con Súper Inteligencia (SI)
+# Over Teams: seguimiento de avances con Súper Inteligencia (SI)
 
 Demo funcional de un sistema que da seguimiento automático al avance de proyectos de **cualquier tipo de equipo**: talleres, equipos de software, constructoras, agencias, equipos escolares.
 

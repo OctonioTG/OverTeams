@@ -5,7 +5,7 @@ import './globals.css';
 const plex = IBM_Plex_Sans({ subsets: ['latin'], weight: ['400', '500', '600', '700'], variable: '--fuente', display: 'swap' });
 
 export const metadata: Metadata = {
-  title: 'Rastreador de avances',
+  title: 'Over Teams',
   description: 'Seguimiento automático de avances con Súper Inteligencia (SI) para cualquier tipo de equipo.',
 };
 

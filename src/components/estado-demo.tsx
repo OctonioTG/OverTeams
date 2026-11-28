@@ -43,10 +43,10 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   const wsRef = useRef<string | null>(null);
 
   useEffect(() => {
-    const ws = leer('rastreador.ws');
+    const ws = leer('overteams.ws');
     wsRef.current = ws;
     setWsIdState(ws);
-    setUsuarioIdState(leer('rastreador.usuario'));
+    setUsuarioIdState(leer('overteams.usuario'));
   }, []);
 
   const refrescar = useCallback(async () => {
@@ -81,7 +81,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
     (id: string) => {
       wsRef.current = id;
       setWsIdState(id);
-      guardar('rastreador.ws', id);
+      guardar('overteams.ws', id);
       setData((d) => (d ? { ...d, workspace: { ...d.workspace, id } } : d));
       refrescar();
     },
@@ -89,7 +89,7 @@ export function DemoProvider({ children }: { children: ReactNode }) {
   );
   const setUsuarioId = useCallback((id: string) => {
     setUsuarioIdState(id);
-    guardar('rastreador.usuario', id);
+    guardar('overteams.usuario', id);
   }, []);
 
   const enviar = useCallback(

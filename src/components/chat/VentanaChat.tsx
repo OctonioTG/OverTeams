@@ -89,7 +89,7 @@ const TEMAS: Record<ChatChannelId, Tema> = {
   },
 };
 
-const NOMBRE_BOT = 'Rastreador (SI)';
+const NOMBRE_BOT = 'Over Teams (SI)';
 
 function hora(iso: string) {
   return new Date(iso).toLocaleTimeString('es-MX', { hour: '2-digit', minute: '2-digit' });

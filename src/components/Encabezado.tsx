@@ -22,7 +22,7 @@ export function Encabezado() {
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-pino text-white" aria-hidden>
             <Sparkles className="h-4 w-4" />
           </span>
-          <span>Rastreador de avances</span>
+          <span>Over Teams</span>
         </Link>
 
         <nav className="flex gap-1 text-sm" aria-label="Secciones">

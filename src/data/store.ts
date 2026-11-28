@@ -12,8 +12,8 @@ const RUTA_DB = path.join(process.cwd(), 'data', 'db.json');
 
 type Estado = { db: Db | null; persistir: boolean };
 
-const g = globalThis as unknown as { __rastreadorStore?: Estado };
-const estado: Estado = (g.__rastreadorStore ??= {
+const g = globalThis as unknown as { __overTeamsStore?: Estado };
+const estado: Estado = (g.__overTeamsStore ??= {
   db: null,
   persistir: !process.env.VITEST,
 });

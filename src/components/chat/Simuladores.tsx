@@ -68,7 +68,7 @@ function SimuladorChat({ data, canal, personaId, setPersonaId }: { data: EstadoD
       </label>
       <VentanaChat
         channel={canal}
-        titulo={canal === 'discord' ? `# avances-${data.workspace.nombre.toLowerCase().split(' ').slice(-1)[0]}` : 'Rastreador (SI)'}
+        titulo={canal === 'discord' ? `# avances-${data.workspace.nombre.toLowerCase().split(' ').slice(-1)[0]}` : 'Over Teams (SI)'}
         subtitulo={`Bot de ${data.workspace.nombre} · Súper Inteligencia (SI)`}
         mensajes={mensajes}
         nombrePersona={persona.nombre}

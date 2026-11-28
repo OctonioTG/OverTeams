@@ -45,7 +45,7 @@ export function ChatPm({ alto }: { alto?: string }) {
       </div>
       <VentanaChat
         channel={pm.canal}
-        titulo="Rastreador (SI)"
+        titulo="Over Teams (SI)"
         subtitulo={`Asistente de ${pm.nombre} · Súper Inteligencia (SI)`}
         mensajes={mensajes}
         nombrePersona={pm.nombre}

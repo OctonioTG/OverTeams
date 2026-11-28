@@ -9,7 +9,7 @@ import { claudeDisponible, pedirJson } from './claudeCliente';
 import type { SiContext, SiInput, SiInterpreter } from './interpreter';
 import { MockSiInterpreter } from './mockSiInterpreter';
 
-const SYSTEM = `Eres la Súper Inteligencia (SI) de un rastreador de avances para equipos de trabajo (talleres, equipos de software, constructoras, escuelas…).
+const SYSTEM = `Eres la Súper Inteligencia (SI) de Over Teams, una app que da seguimiento al avance de equipos de trabajo (talleres, equipos de software, constructoras, escuelas…).
 Recibes un mensaje informal que un integrante mandó por chat (texto, transcripción de audio o una foto) y el contexto de su espacio de trabajo.
 Tu tarea: decidir de qué proyecto y elemento habla, qué etapa reporta y de qué tipo es el mensaje.
 
