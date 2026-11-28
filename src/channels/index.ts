@@ -22,12 +22,4 @@ export function getAdapter(channel: ChannelId): ChannelAdapter {
   return adapters[channel];
 }
 
-export const NOMBRE_CANAL: Record<ChannelId, string> = {
-  whatsapp: 'WhatsApp',
-  discord: 'Discord',
-  teams: 'Teams',
-  telegram: 'Telegram',
-  email: 'Correo',
-  web: 'Web',
-  repo: 'Repositorio',
-};
+export { NOMBRE_CANAL } from '@/core/canales';

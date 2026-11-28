@@ -1,0 +1,47 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --fondo: #eef0ec;
+  --superficie: #ffffff;
+  --tinta: #18221e;
+  --tenue: #5b6862;
+  --linea: #d9ded8;
+  --pino: #1d5a46;
+  --pino-fuerte: #123d30;
+  --pino-suave: #e1ede7;
+  --ambar: #a86a0c;
+  --ambar-suave: #fbefd6;
+  --rojo: #b3392b;
+  --rojo-suave: #f8e2dd;
+  --verde: #2c7a4b;
+  --verde-suave: #e0f0e5;
+}
+
+html,
+body {
+  background: var(--fondo);
+  color: var(--tinta);
+}
+
+body {
+  font-feature-settings: 'tnum' 1;
+}
+
+:focus-visible {
+  outline: 2px solid var(--pino);
+  outline-offset: 2px;
+}
+
+/* Etapa en curso: rayado para distinguirla de una terminada sin depender solo del color. */
+.rayado {
+  background-image: repeating-linear-gradient(135deg, var(--pino) 0 4px, color-mix(in srgb, var(--pino) 55%, white) 4px 8px);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  * {
+    animation: none !important;
+    transition: none !important;
+  }
+}
