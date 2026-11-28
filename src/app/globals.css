@@ -3,6 +3,7 @@
 @tailwind utilities;
 
 :root {
+  --fuente: 'IBM Plex Sans';
   --fondo: #eef0ec;
   --superficie: #ffffff;
   --tinta: #18221e;

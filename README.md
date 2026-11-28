@@ -118,6 +118,18 @@ MongoDB necesita un *replica set* para las transacciones; Atlas siempre lo tiene
 
 Las fotos y audios **no** se guardan en la base, solo su enlace. Al conectar WhatsApp u otros canales hará falta un almacenamiento de archivos (Cloudflare R2, Amazon S3, Vercel Blob o Cloudinary), porque los enlaces de las plataformas caducan.
 
+### Publicar en Vercel
+
+1. Sube el repositorio a GitHub y, en [vercel.com](https://vercel.com), importa el proyecto. Vercel detecta Next.js solo; no hay que cambiar comandos.
+2. En *Settings → Environment Variables*, agrega las mismas variables de tu `.env.local`: `MONGODB_URI`, `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY`, `NEXT_PUBLIC_CLERK_SIGN_IN_URL=/entrar`, `NEXT_PUBLIC_CLERK_SIGN_UP_URL=/registro` y, si la usas, `ANTHROPIC_API_KEY`. Vuelve a desplegar después de agregarlas.
+3. En MongoDB Atlas, *Network Access*: Vercel no tiene IP fija, así que hay que permitir `0.0.0.0/0`. La protección queda en el usuario y la contraseña de la base: usa una contraseña larga y cámbiala si alguna vez se compartió.
+4. Clerk: las claves de desarrollo (`pk_test_…`) funcionan en el dominio `*.vercel.app` para probar. Para clientes reales, crea la instancia de producción de Clerk con un dominio propio y cambia a las claves `pk_live_…`.
+
+Notas:
+- Sin `MONGODB_URI`, Vercel no puede escribir en disco: la app funciona como demo, pero los cambios se pierden al reiniciarse. Para guardar datos, configura MongoDB.
+- La fuente IBM Plex Sans viene incluida en el proyecto (`@fontsource`), así que el build no depende de descargarla de Google Fonts.
+- El dashboard consulta al servidor cada 1.5 s mientras está abierto. En planes con límite de ejecuciones, conviene subir ese intervalo en `src/components/estado-demo.tsx`.
+
 ### Usuarios y permisos
 
 - La primera vez que alguien entra, Over Teams lo liga por **correo** con la persona dada de alta en *Configuración → Personas*.

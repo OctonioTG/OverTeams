@@ -7,6 +7,9 @@ import type { BotonPayload } from '@/core/types';
 import { conDb } from '@/data/store';
 import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
+/** Con Claude, interpretar un mensaje puede tardar varios segundos. */
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const { messageId, personId, payload } = (await req.json()) as { messageId: string; personId: string; payload: BotonPayload };
   return conDb(async (db) => {

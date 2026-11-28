@@ -8,3 +8,8 @@ export async function exigirSesion(): Promise<void> {
   const { userId } = await auth();
   if (!userId) redirect('/entrar');
 }
+
+/** Pantallas que solo existen con login (entrar, registro, bienvenida): sin Clerk, a la demo. */
+export function exigirLoginActivo(): void {
+  if (!loginActivo()) redirect('/demo');
+}

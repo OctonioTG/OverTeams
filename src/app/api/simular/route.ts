@@ -12,6 +12,9 @@ import type { ChannelId } from '@/core/types';
 import { conDb } from '@/data/store';
 import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
+/** Con Claude, interpretar un mensaje puede tardar varios segundos. */
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const { channel, raw } = (await req.json()) as { channel: ChannelId; raw: unknown };
   const adapter = getAdapter(channel);

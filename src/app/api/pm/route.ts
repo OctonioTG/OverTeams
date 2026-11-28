@@ -4,6 +4,9 @@ import { atenderPm } from '@/core/pmChat';
 import { conDb } from '@/data/store';
 import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
+/** Con Claude, interpretar un mensaje puede tardar varios segundos. */
+export const maxDuration = 60;
+
 export async function POST(req: Request) {
   const body = (await req.json()) as { pmId: string; text: string; replyToNotificationId?: string };
   if (!body.text?.trim()) return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 });

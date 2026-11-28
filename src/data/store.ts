@@ -46,8 +46,14 @@ function cargarArchivo(): Db {
 
 function guardarArchivo(db: Db) {
   if (!estado.persistir) return;
-  mkdirSync(path.dirname(RUTA_DB), { recursive: true });
-  writeFileSync(RUTA_DB, JSON.stringify(db, null, 2));
+  try {
+    mkdirSync(path.dirname(RUTA_DB), { recursive: true });
+    writeFileSync(RUTA_DB, JSON.stringify(db, null, 2));
+  } catch {
+    // Hosting de solo lectura (por ejemplo, Vercel sin MONGODB_URI): la demo sigue en memoria.
+    estado.persistir = false;
+    console.warn('[datos] No se puede escribir data/db.json; la demo seguirá solo en memoria. Configura MONGODB_URI para guardar los datos.');
+  }
 }
 
 /** Las peticiones se atienden una a la vez para que no se pisen. */
