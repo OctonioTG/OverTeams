@@ -174,7 +174,7 @@ async function enviar(db: Db, pm: Person, r: RespuestaPm) {
 }
 
 /** Guarda el mensaje del PM en su conversación. */
-function registrarMensajePm(db: Db, pm: Person, texto: string, now: Date, replyToNotificationId?: string) {
+function registrarMensajePm(db: Db, pm: Person, texto: string, now: Date, replyToNotificationId?: string, externoId?: string) {
   const ws = pm.membresias.find((m) => m.rol === 'pm')?.workspaceId;
   db.chat.push({
     id: nuevoId('ch'),
@@ -184,15 +184,16 @@ function registrarMensajePm(db: Db, pm: Person, texto: string, now: Date, replyT
     text: texto,
     replyToNotificationId,
     workspaceId: ws,
+    externoId,
     createdAt: now.toISOString(),
   });
 }
 
 /** Mensaje del PM al bot (consulta, acción o respuesta a una notificación). */
-export async function atenderPm(db: Db, pmId: string, texto: string, opts: { replyToNotificationId?: string; workspaceId?: string; registrar?: boolean } = {}, now = new Date()): Promise<RespuestaPm> {
+export async function atenderPm(db: Db, pmId: string, texto: string, opts: { replyToNotificationId?: string; workspaceId?: string; registrar?: boolean; externoId?: string } = {}, now = new Date()): Promise<RespuestaPm> {
   const pm = db.people.find((p) => p.id === pmId);
   if (!pm || !pm.membresias.some((m) => m.rol === 'pm')) throw new Error('La persona no es PM de ningún espacio');
-  if (opts.registrar !== false) registrarMensajePm(db, pm, texto, now, opts.replyToNotificationId);
+  if (opts.registrar !== false) registrarMensajePm(db, pm, texto, now, opts.replyToNotificationId, opts.externoId);
 
   if (opts.replyToNotificationId) {
     const notif = db.notifications.find((n) => n.id === opts.replyToNotificationId);

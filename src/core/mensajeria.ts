@@ -13,6 +13,6 @@ export async function enviarAPersona(db: Db, personId: string, msg: OutgoingMess
   const channel = canal ?? canalDe(persona, msg.workspaceId);
   const adapter = getAdapter(channel);
   if (!adapter.send) return null;
-  await adapter.send({ personId, channel, address: persona.identidades[channel] ?? persona.id }, msg);
+  await adapter.send({ personId, channel, address: persona.direccionesEnvio?.[channel] ?? persona.identidades[channel] ?? persona.id }, msg);
   return channel;
 }

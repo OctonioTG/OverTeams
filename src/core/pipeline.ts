@@ -26,6 +26,20 @@ function persona(db: Db, id: string | null): Person | undefined {
   return id ? db.people.find((p) => p.id === id) : undefined;
 }
 
+/**
+ * Espacio de trabajo de un mensaje que no dice a cuál va: el único del remitente o,
+ * si tiene varios, donde reportó por última vez (prefiriendo donde es integrante).
+ */
+export function espacioDelRemitente(db: Db, persona: Person): string | null {
+  const ids = persona.membresias.map((m) => m.workspaceId);
+  if (ids.length <= 1) return ids[0] ?? null;
+  const ultimo = db.events
+    .filter((e) => e.personId === persona.id && ids.includes(e.workspaceId))
+    .sort((a, b) => b.receivedAt.localeCompare(a.receivedAt))[0];
+  if (ultimo) return ultimo.workspaceId;
+  return persona.membresias.find((m) => m.rol === 'integrante')?.workspaceId ?? ids[0];
+}
+
 /** Guarda el mensaje entrante en la bitácora de conversación (lo que se ve en el simulador). */
 function registrarEntrante(db: Db, ev: IncomingEvent, personId: string, transcripcion?: string) {
   if (ev.channel === 'repo') return;
@@ -39,6 +53,7 @@ function registrarEntrante(db: Db, ev: IncomingEvent, personId: string, transcri
     audioUrl: ev.audioUrl,
     transcripcion,
     workspaceId: ev.workspaceId,
+    externoId: typeof ev.meta?.wamid === 'string' ? ev.meta.wamid : undefined,
     createdAt: ev.receivedAt.toISOString(),
   });
 }
@@ -181,9 +196,14 @@ export async function procesarEvento(db: Db, ev: IncomingEvent): Promise<Resulta
     db.events.push(base);
     return { evento: base, respuesta: 'Remitente no registrado' };
   }
-  // Si la persona no pertenece al espacio indicado pero solo está en uno, se usa ese.
-  if (!remitente.membresias.some((m) => m.workspaceId === ev.workspaceId) && remitente.membresias.length === 1) {
-    base.workspaceId = remitente.membresias[0].workspaceId;
+  // Canales compartidos (un solo número de WhatsApp para todos): el espacio se deduce del remitente.
+  if (!remitente.membresias.some((m) => m.workspaceId === ev.workspaceId)) {
+    const deducido = espacioDelRemitente(db, remitente);
+    if (!deducido) {
+      db.events.push(base);
+      return { evento: base, respuesta: 'Remitente sin espacio de trabajo' };
+    }
+    base.workspaceId = deducido;
   }
   registrarEntrante(db, { ...ev, workspaceId: base.workspaceId }, remitente.id, transcripcion);
 

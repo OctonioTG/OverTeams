@@ -4,52 +4,51 @@ Demo funcional de un sistema que da seguimiento automático al avance de proyect
 
 Los integrantes reportan como ya lo hacen hoy (WhatsApp, Discord, Teams, Telegram, correo o el repositorio de código), con texto, fotos o audios. La Súper Inteligencia (SI) interpreta cada mensaje o evento, identifica el proyecto, el elemento y la etapa, y actualiza el avance sin que nadie llene formularios. El PM revisa todo en un dashboard y también puede preguntar y dar instrucciones por chat.
 
-> **Estado actual:** ya tiene login (Clerk) y base de datos (MongoDB), que se activan con variables de entorno. Los canales de chat todavía son simulados: cada uno tiene un adaptador con la interfaz definitiva y un comentario `CONECTAR AQUÍ` que marca dónde va la integración real. Sin ninguna variable de entorno, Over Teams funciona como demo abierta.
+> **Estado actual:** login (Clerk), base de datos (MongoDB) y **WhatsApp real** (API oficial de Meta), cada uno activado con variables de entorno. Discord, Teams, Telegram, correo y GitHub tienen su adaptador listo pero todavía sin conectar (comentario `CONECTAR AQUÍ`). Sin ninguna variable de entorno, Over Teams abre con datos de ejemplo locales.
 
 ---
 
-## Cómo correr la demo
+## Cómo correrlo
 
-Requisitos: Node.js 20 o más reciente.
+Requisitos: Node.js 20.9 o más reciente.
 
 ```bash
 npm install
 npm run dev
 ```
 
-Abre <http://localhost:3000/demo>. No necesitas ninguna clave: la SI funciona con reglas locales.
+Abre <http://localhost:3000>. Sin variables de entorno, Over Teams abre el dashboard con datos de ejemplo guardados en `data/db.json`, sin login y con la SI en reglas locales. Para usarlo de verdad, configura lo de la sección **Modo producción**.
 
 | Comando | Qué hace |
 |---|---|
-| `npm run dev` | Levanta la demo en modo desarrollo |
+| `npm run dev` | Levanta la app en modo desarrollo |
 | `npm test` | Corre las pruebas unitarias (Vitest) |
 | `npm run typecheck` | Revisa los tipos de TypeScript |
-| `npm run seed` | Regenera los datos de ejemplo y muestra el estado de cada proyecto |
+| `npm run seed` | Regenera los datos de ejemplo locales y muestra el estado de cada proyecto |
 | `npm run check:terminologia` | Verifica que todo el repo use "SI" / "Súper Inteligencia" |
 | `npm run build` | Compila para producción |
 | `npm run db:verificar` | Comprueba la conexión a MongoDB y cuenta los datos |
 | `npm run db:ejemplos` | Carga los datos de ejemplo en MongoDB |
 
-En modo demo, los datos viven en memoria y se guardan en `data/db.json`. Con el botón ↺ del encabezado (o borrando ese archivo) se restauran los datos de ejemplo, con fechas relativas al día de hoy.
-
 ### Pantallas
 
-- **`/demo`**: pantalla dividida. A la izquierda, los simuladores de WhatsApp, Discord, Teams y Repositorio. A la derecha, el dashboard del PM y su chat con el bot. En el celular se muestra un lado a la vez.
-- **`/dashboard`**: el dashboard completo (General, detalle de proyecto, por integrante, calendario y configuración). En pantallas anchas incluye el chat del PM al lado.
+- **`/dashboard`**: General, detalle de proyecto, por integrante, calendario y configuración (incluye *Personas*). En pantallas anchas muestra también el chat del PM con el bot.
+- **`/entrar`**, **`/registro`** y **`/bienvenida`**: acceso con Clerk y primer ingreso.
+- **`/api/webhooks/whatsapp`**: donde Meta entrega los mensajes de WhatsApp.
 
-Arriba están el selector de **espacio de trabajo** y, en la demo abierta, el de **usuario actual**. Con login, el usuario actual es quien inició sesión. Todo se actualiza en vivo (consulta al servidor cada 1.5 s).
+Todo se actualiza en vivo (el dashboard consulta al servidor cada 1.5 s).
 
 ---
 
-## Guion de presentación (2–3 minutos)
+## Cómo se usa con WhatsApp
 
-1. **Panorama.** Abre `/demo` en *Carpintería El Roble*. Muestra el dashboard: 5 órdenes, la Cocina Ramírez **detenida**, el Closet López **atrasado**, la Mesa Herrera **sin anticipo** y las 12 sillas con avance por pieza.
-2. **Un avance sin formularios.** Toca el mensaje de ejemplo **“Juan: lijé la alacena”**. El bot le responde a Juan por WhatsApp, la alacena pasa de Lijado a Barniz y la Cocina Ramírez deja de estar detenida. El evento aparece en la actividad reciente con su icono de canal y la confianza de la SI.
-3. **Un problema y la respuesta del PM.** Toca **“Juan: faltan bisagras”**. Aparece la alerta y Martha recibe la notificación al instante. En la pestaña *Chat del PM con el bot*, toca **Responder**, escribe “Mañana te las llevo” y envía: la respuesta le llega a Juan por su WhatsApp.
-4. **Cuando la SI no está segura, pregunta.** Toca **“Juan: foto sin texto”**. El bot pregunta *¿De qué orden es?* con botones, luego *¿Qué mueble?*. Al elegir, la foto queda en la línea de tiempo correcta.
-5. **Elementos iguales.** Toca **“Pedro: 3 sillas más”** (llega por Discord). En el detalle de la orden #018, Armado sube de 8/12 a 11/12.
-6. **Mismo sistema, otro equipo.** Cambia el espacio a *Equipo Dev Campus*. Toda la interfaz cambia: “Epics”, “Tareas”, “Por desarrollador”, “PRs abiertos”. En **Repositorio**, elige *Integrar pasarela* y pulsa **PR fusionado**: la tarea pasa a Hecho y la epic *Pagos en línea* sube de 20% a 40% y deja de marcar *PR estancado*.
-7. **Preguntarle al bot.** En el chat del PM toca **“¿cómo va la epic de pagos?”** o, en carpintería, **“¿cómo va la cocina Ramírez?”**, **“pásale la isla a Pedro”** (pide confirmación con botones) y **“resumen del día”**.
+1. El PM da de alta a su equipo en *Configuración → Personas* con su número de WhatsApp.
+2. Los integrantes le escriben al número del bot como a cualquier contacto: “ya lijé la alacena de los Ramírez”, una foto, un audio, “me faltan las bisagras del closet”.
+3. La SI identifica el proyecto, el elemento y la etapa, actualiza el avance y le contesta al integrante. Si no está segura, pregunta con botones (*¿De qué orden es?*).
+4. El PM recibe por WhatsApp los avisos importantes (problemas, dudas, etapas terminadas, alertas). Si **responde citando el aviso**, su respuesta le llega al integrante.
+5. El PM también le puede preguntar al bot: “¿cómo va la cocina Ramírez?”, “¿qué está atrasado?”, “pásale la isla a Pedro” (confirma con botones).
+
+Un mismo número sirve para todos los espacios de trabajo: el bot sabe a cuál va cada mensaje por quién lo manda.
 
 ---
 
@@ -60,7 +59,8 @@ src/
   channels/            1. Fuentes: un adaptador por plataforma, misma interfaz
     types.ts             ChannelAdapter, IncomingEvent, OutgoingMessage
     whatsapp.ts discord.ts teams.ts telegram.ts email.ts web.ts repo.ts
-    simulado.ts          "envío" simulado (guarda el mensaje para los simuladores)
+    whatsappApi.ts       llamadas a WhatsApp Cloud API (enviar, botones, firma, medios)
+    simulado.ts          envío sin plataforma conectada (solo guarda el mensaje)
   core/                2. Núcleo: no sabe de plataformas ni de tipos de equipo
     templates/           plantillas de espacio de trabajo (todo lo específico vive aquí)
     pipeline.ts          evento → persona → SI → avance → respuesta → notificaciones
@@ -80,10 +80,10 @@ src/
   data/                store en memoria + data/db.json, y datos de ejemplo
   server/estado.ts     arma lo que necesita la interfaz
   app/                 3. Salidas: páginas y API (Next.js App Router)
-  components/          dashboard, simuladores y chat
+  components/          dashboard y chat del PM
 ```
 
-**Flujo de un mensaje:** el simulador construye el mensaje "crudo" tal como lo mandaría la plataforma (`src/lib/raw.ts`) → `POST /api/simular` → `adapter.toIncoming(raw)` → `procesarEvento()` en el núcleo → el adaptador del canal del destinatario envía las respuestas.
+**Flujo de un mensaje:** la plataforma llama al webhook (`/api/webhooks/whatsapp`) → se verifica la firma → `adapter.toIncoming(mensaje)` → `procesarEvento()` en el núcleo → el adaptador del canal de cada destinatario envía las respuestas **después** de guardar los cambios (así un reintento no manda mensajes repetidos).
 
 **El sistema es genérico.** Un `WorkspaceTemplate` define el vocabulario (Orden/Mueble, Epic/Tarea…), las etapas, los alias con que la gente nombra cada etapa, los campos extra, las fuentes, las reglas de alerta, cómo se traducen los eventos de repositorio y la métrica propia del dashboard. Cada espacio de trabajo puede sobrescribir vocabulario, etapas y alertas.
 
@@ -98,12 +98,13 @@ src/
 
 ## Modo producción: login y base de datos
 
-Cada pieza se activa sola al poner sus variables en `.env.local` (copia `.env.example`). Sin ellas, todo sigue funcionando como demo.
+Cada pieza se activa sola al poner sus variables en `.env.local` (copia `.env.example`). Sin ellas, se usan los datos de ejemplo locales.
 
 | Pieza | Variables | Qué cambia |
 |---|---|---|
 | **Login (Clerk)** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | El dashboard pide iniciar sesión en `/entrar` (en español). Cada quien ve solo sus espacios de trabajo. |
 | **Base de datos (MongoDB)** | `MONGODB_URI` (y opcional `MONGODB_DB`, por defecto `over_teams`) | Los datos se guardan en MongoDB en lugar de `data/db.json`. |
+| **WhatsApp** | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | El bot recibe y manda mensajes reales por WhatsApp. |
 | **SI con Claude** | `ANTHROPIC_API_KEY` | Ver la sección siguiente. |
 
 ### Configurar MongoDB Atlas
@@ -126,15 +127,34 @@ Las fotos y audios **no** se guardan en la base, solo su enlace. Al conectar Wha
 4. Clerk: las claves de desarrollo (`pk_test_…`) funcionan en el dominio `*.vercel.app` para probar. Para clientes reales, crea la instancia de producción de Clerk con un dominio propio y cambia a las claves `pk_live_…`.
 
 Notas:
-- Sin `MONGODB_URI`, Vercel no puede escribir en disco: la app funciona como demo, pero los cambios se pierden al reiniciarse. Para guardar datos, configura MongoDB.
+- Sin `MONGODB_URI`, Vercel no puede escribir en disco: la app funciona con datos de ejemplo en memoria, pero los cambios se pierden al reiniciarse. Para guardar datos, configura MongoDB.
 - La fuente IBM Plex Sans viene incluida en el proyecto (`@fontsource`), así que el build no depende de descargarla de Google Fonts.
 - El dashboard consulta al servidor cada 1.5 s mientras está abierto. En planes con límite de ejecuciones, conviene subir ese intervalo en `src/components/estado-demo.tsx`.
+
+### Conectar WhatsApp (API oficial de Meta)
+
+Para pruebas, Meta da gratis un número de prueba que puede escribirle a hasta 5 números verificados. No hace falta verificar tu negocio ni hay riesgo de bloqueo.
+
+1. En [developers.facebook.com](https://developers.facebook.com), crea una app de tipo **Business** y agrégale el producto **WhatsApp**.
+2. En **WhatsApp → API Setup** copia el **Phone number ID** y el **access token**. En **To**, agrega y verifica los números que vayan a probar (el tuyo incluido).
+3. En **App settings → Basic** copia el **App Secret**.
+4. Inventa una palabra secreta para `WHATSAPP_VERIFY_TOKEN`.
+5. Pon las cuatro variables (`WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN`) en Vercel y vuelve a desplegar.
+6. En **WhatsApp → Configuration → Webhook**, pon la URL `https://TU-APP.vercel.app/api/webhooks/whatsapp` y el mismo verify token. Luego, en **Webhook fields**, suscríbete a **messages**.
+7. En Over Teams, en *Configuración → Personas*, registra el número de WhatsApp de cada persona. Al PM ponle también **WhatsApp** como canal donde recibe mensajes.
+
+Límites que hay que conocer:
+
+- **El token temporal dura 24 horas.** Para uno permanente: en Meta Business, *Configuración del negocio → Usuarios del sistema*, crea un usuario del sistema con acceso a la app y genera un token con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
+- **Ventana de 24 horas:** el bot solo puede escribirle libremente a alguien que le escribió en las últimas 24 h. Fuera de esa ventana hacen falta plantillas aprobadas por Meta (ver comentario en `src/channels/whatsapp.ts`). Para la prueba basta con que cada persona le mande un “hola” al bot al empezar el día.
+- **Fotos y audios** se muestran en el dashboard descargándolos de Meta, que los guarda unos 30 días. Para conservarlos, hará falta un almacenamiento de archivos.
+- **Audios:** sin un servicio de voz a texto, la SI no entiende lo que dicen; se adjuntan y el bot pregunta de qué elemento son.
 
 ### Usuarios y permisos
 
 - La primera vez que alguien entra, Over Teams lo liga por **correo** con la persona dada de alta en *Configuración → Personas*.
 - Si su correo no está dado de alta, ve la pantalla de bienvenida: puede **crear su propio espacio** (queda como PM) o, si están cargados, **entrar a los espacios de ejemplo**.
-- Un **PM** administra sus espacios: personas, etapas, fechas, correcciones y simuladores. Un **integrante** puede ver el dashboard, pero no hacer cambios, y solo ve su propia conversación con el bot.
+- Un **PM** administra sus espacios: personas, etapas, fechas y correcciones. Un **integrante** puede ver el dashboard, pero no hacer cambios, y solo ve su propia conversación con el bot.
 - En *Configuración → Personas* se registra el correo de cada persona y sus cuentas en cada canal (número de WhatsApp, usuario de Discord, etc.), que es como la SI sabe quién escribe.
 
 **Límite conocido:** cada petición lee la base completa. Funciona bien para equipos chicos; con mucho historial habrá que leer solo el espacio de trabajo de la petición.
@@ -201,13 +221,13 @@ Las reglas de alerta disponibles son genéricas: `detenido` (sin avances en N d�
 
 Cada adaptador en `src/channels/` ya implementa `toIncoming(raw)` y `send(to, msg)`. Para conectar una plataforma:
 
-1. Crea su webhook en `src/app/api/webhooks/<canal>/route.ts` que valide la firma, llame a `adapter.toIncoming(body)` y luego a `procesarEvento(db, evento)`, igual que hoy hace `/api/simular`.
-2. Reemplaza `envioSimulado(...)` en el `send` del adaptador por la llamada a la API de la plataforma.
+1. Crea su webhook en `src/app/api/webhooks/<canal>/route.ts` que valide la firma, llame a `adapter.toIncoming(body)` y luego a `procesarEvento(db, evento)` dentro de `conDb()`, igual que el de WhatsApp.
+2. En el `send` del adaptador, registra el mensaje y manda la llamada a la API de la plataforma con `alConfirmar()`, como en `whatsapp.ts`.
 3. Sube las fotos y audios que lleguen a tu almacenamiento de archivos y guarda solo el enlace.
 
 | Plataforma | Qué hay que hacer |
 |---|---|
-| **WhatsApp Cloud API** (Meta) | Registrar el número y el webhook; validar `X-Hub-Signature-256`; descargar medios con el `media id`; enviar con `/{phone-number-id}/messages` (botones con mensajes `interactive`, máx. 3). Fuera de la **ventana de 24 h** solo se pueden mandar **plantillas aprobadas**: las notificaciones al PM y el resumen del día necesitan plantillas (ver comentario en `whatsapp.ts`). |
+| **WhatsApp Cloud API** (Meta) | ✅ Conectado. Pendiente: plantillas aprobadas para escribir fuera de la ventana de 24 h, y pasar a un número propio verificando el negocio. |
 | **Discord** | Crear una aplicación con bot e intent `MESSAGE_CONTENT`; escuchar `MESSAGE_CREATE` por el Gateway (discord.js) en un proceso aparte; botones con componentes `ActionRow`. |
 | **Telegram** | Crear el bot con @BotFather y registrar `setWebhook`; fotos con `getFile`, notas de voz en `message.voice`; botones con `inline_keyboard`. |
 | **Microsoft Teams** | Registrar un Azure Bot con el canal de Teams; endpoint con Bot Framework (`CloudAdapter`); guardar la `ConversationReference` para mensajes proactivos; botones como Adaptive Cards. |
