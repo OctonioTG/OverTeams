@@ -1,26 +1,26 @@
 /** Mensaje del PM al bot por su chat (consulta, acción o respuesta a una notificación). */
 import { NextResponse } from 'next/server';
 import { atenderPm } from '@/core/pmChat';
-import { getDb, saveDb } from '@/data/store';
+import { conDb } from '@/data/store';
 import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 export async function POST(req: Request) {
   const body = (await req.json()) as { pmId: string; text: string; replyToNotificationId?: string };
   if (!body.text?.trim()) return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 });
-  const db = getDb();
-  const sesion = await obtenerSesion(db);
-  let pmId = body.pmId;
-  if (sesion.tipo !== 'demo') {
-    if (sesion.tipo !== 'persona') return respuestaSinAcceso(sesion);
-    pmId = sesion.persona.id; // con login, el PM siempre es quien inició sesión
-    const notif = body.replyToNotificationId ? db.notifications.find((n) => n.id === body.replyToNotificationId) : undefined;
-    if (body.replyToNotificationId && notif?.destinatarioId !== pmId) return prohibido();
-  }
-  try {
-    const r = await atenderPm(db, pmId, body.text.trim(), { replyToNotificationId: body.replyToNotificationId });
-    saveDb();
-    return NextResponse.json({ ok: true, respuesta: r.text });
-  } catch (e) {
-    return NextResponse.json({ error: (e as Error).message }, { status: 400 });
-  }
+  return conDb(async (db) => {
+    const sesion = await obtenerSesion(db);
+    let pmId = body.pmId;
+    if (sesion.tipo !== 'demo') {
+      if (sesion.tipo !== 'persona') return respuestaSinAcceso(sesion);
+      pmId = sesion.persona.id; // con login, el PM siempre es quien inició sesión
+      const notif = body.replyToNotificationId ? db.notifications.find((n) => n.id === body.replyToNotificationId) : undefined;
+      if (body.replyToNotificationId && notif?.destinatarioId !== pmId) return prohibido();
+    }
+    try {
+      const r = await atenderPm(db, pmId, body.text.trim(), { replyToNotificationId: body.replyToNotificationId });
+      return NextResponse.json({ ok: true, respuesta: r.text });
+    } catch (e) {
+      return NextResponse.json({ error: (e as Error).message }, { status: 400 });
+    }
+  });
 }

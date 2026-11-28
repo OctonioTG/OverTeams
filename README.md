@@ -4,7 +4,7 @@ Demo funcional de un sistema que da seguimiento automático al avance de proyect
 
 Los integrantes reportan como ya lo hacen hoy (WhatsApp, Discord, Teams, Telegram, correo o el repositorio de código), con texto, fotos o audios. La Súper Inteligencia (SI) interpreta cada mensaje o evento, identifica el proyecto, el elemento y la etapa, y actualiza el avance sin que nadie llene formularios. El PM revisa todo en un dashboard y también puede preguntar y dar instrucciones por chat.
 
-> **Esta fase es una demo simulada.** No se conecta a ninguna plataforma real. Cada canal tiene un adaptador con la interfaz definitiva y un comentario `CONECTAR AQUÍ` que marca dónde va la integración real.
+> **Estado actual:** ya tiene login (Clerk) y base de datos (MongoDB), que se activan con variables de entorno. Los canales de chat todavía son simulados: cada uno tiene un adaptador con la interfaz definitiva y un comentario `CONECTAR AQUÍ` que marca dónde va la integración real. Sin ninguna variable de entorno, Over Teams funciona como demo abierta.
 
 ---
 
@@ -27,15 +27,17 @@ Abre <http://localhost:3000/demo>. No necesitas ninguna clave: la SI funciona co
 | `npm run seed` | Regenera los datos de ejemplo y muestra el estado de cada proyecto |
 | `npm run check:terminologia` | Verifica que todo el repo use "SI" / "Súper Inteligencia" |
 | `npm run build` | Compila para producción |
+| `npm run db:verificar` | Comprueba la conexión a MongoDB y cuenta los datos |
+| `npm run db:ejemplos` | Carga los datos de ejemplo en MongoDB |
 
-Los datos viven en memoria y se guardan en `data/db.json`. Con el botón ↺ del encabezado (o borrando ese archivo) se restauran los datos de ejemplo, con fechas relativas al día de hoy.
+En modo demo, los datos viven en memoria y se guardan en `data/db.json`. Con el botón ↺ del encabezado (o borrando ese archivo) se restauran los datos de ejemplo, con fechas relativas al día de hoy.
 
 ### Pantallas
 
 - **`/demo`**: pantalla dividida. A la izquierda, los simuladores de WhatsApp, Discord, Teams y Repositorio. A la derecha, el dashboard del PM y su chat con el bot. En el celular se muestra un lado a la vez.
 - **`/dashboard`**: el dashboard completo (General, detalle de proyecto, por integrante, calendario y configuración). En pantallas anchas incluye el chat del PM al lado.
 
-Arriba siempre están el selector de **espacio de trabajo** y el de **usuario actual** (no hay autenticación real). Todo se actualiza en vivo (consulta al servidor cada 1.5 s).
+Arriba están el selector de **espacio de trabajo** y, en la demo abierta, el de **usuario actual**. Con login, el usuario actual es quien inició sesión. Todo se actualiza en vivo (consulta al servidor cada 1.5 s).
 
 ---
 
@@ -91,6 +93,39 @@ src/
 - **Proyecto** = promedio ponderado por `peso` de sus elementos.
 - **Fecha estimada** = proyección según el ritmo de avance de los últimos 14 días.
 - **Estados** (en orden de prioridad): `atrasado` (la entrega ya pasó, o lleva 25 puntos menos de lo esperado para la fecha) → `detenido` (sin avances en N días) → estados de la plantilla (`sin_anticipo`, `pr_estancado`…) → `en_riesgo` (la fecha estimada rebasa la entrega) → `a_tiempo`.
+
+---
+
+## Modo producción: login y base de datos
+
+Cada pieza se activa sola al poner sus variables en `.env.local` (copia `.env.example`). Sin ellas, todo sigue funcionando como demo.
+
+| Pieza | Variables | Qué cambia |
+|---|---|---|
+| **Login (Clerk)** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | El dashboard pide iniciar sesión en `/entrar` (en español). Cada quien ve solo sus espacios de trabajo. |
+| **Base de datos (MongoDB)** | `MONGODB_URI` (y opcional `MONGODB_DB`, por defecto `over_teams`) | Los datos se guardan en MongoDB en lugar de `data/db.json`. |
+| **SI con Claude** | `ANTHROPIC_API_KEY` | Ver la sección siguiente. |
+
+### Configurar MongoDB Atlas
+
+1. Crea una cuenta en [MongoDB Atlas](https://www.mongodb.com/atlas) y un cluster gratuito (M0).
+2. En *Database Access*, crea un usuario con contraseña. En *Network Access*, permite la IP de tu máquina y la de tu hosting.
+3. En *Connect → Drivers*, copia la cadena de conexión y ponla en `.env.local` como `MONGODB_URI=...` (con la contraseña del usuario).
+4. Comprueba la conexión con `npm run db:verificar`.
+5. Opcional: `npm run db:ejemplos` carga los espacios de ejemplo para presentarlos con login.
+
+MongoDB necesita un *replica set* para las transacciones; Atlas siempre lo tiene. Cada petición lee la base, aplica la lógica del núcleo sobre esa copia y escribe solo los documentos que cambiaron, en una transacción. Si dos peticiones escriben al mismo tiempo, la segunda se repite con los datos frescos.
+
+Las fotos y audios **no** se guardan en la base, solo su enlace. Al conectar WhatsApp u otros canales hará falta un almacenamiento de archivos (Cloudflare R2, Amazon S3, Vercel Blob o Cloudinary), porque los enlaces de las plataformas caducan.
+
+### Usuarios y permisos
+
+- La primera vez que alguien entra, Over Teams lo liga por **correo** con la persona dada de alta en *Configuración → Personas*.
+- Si su correo no está dado de alta, ve la pantalla de bienvenida: puede **crear su propio espacio** (queda como PM) o, si están cargados, **entrar a los espacios de ejemplo**.
+- Un **PM** administra sus espacios: personas, etapas, fechas, correcciones y simuladores. Un **integrante** puede ver el dashboard, pero no hacer cambios, y solo ve su propia conversación con el bot.
+- En *Configuración → Personas* se registra el correo de cada persona y sus cuentas en cada canal (número de WhatsApp, usuario de Discord, etc.), que es como la SI sabe quién escribe.
+
+**Límite conocido:** cada petición lee la base completa. Funciona bien para equipos chicos; con mucho historial habrá que leer solo el espacio de trabajo de la petición.
 
 ---
 
@@ -156,7 +191,7 @@ Cada adaptador en `src/channels/` ya implementa `toIncoming(raw)` y `send(to, ms
 
 1. Crea su webhook en `src/app/api/webhooks/<canal>/route.ts` que valide la firma, llame a `adapter.toIncoming(body)` y luego a `procesarEvento(db, evento)`, igual que hoy hace `/api/simular`.
 2. Reemplaza `envioSimulado(...)` en el `send` del adaptador por la llamada a la API de la plataforma.
-3. Guarda los mensajes en una base de datos real: solo hay que reemplazar `src/data/store.ts` (por ejemplo, con Prisma y Postgres).
+3. Sube las fotos y audios que lleguen a tu almacenamiento de archivos y guarda solo el enlace.
 
 | Plataforma | Qué hay que hacer |
 |---|---|
@@ -168,7 +203,7 @@ Cada adaptador en `src/channels/` ya implementa `toIncoming(raw)` y `send(to, ms
 | **GitHub** | Webhook del repositorio u organización con eventos `push`, `pull_request` e `issues`; validar `X-Hub-Signature-256`; el tipo llega en `X-GitHub-Event`. El mapeo a tareas ya existe (`repoMapping.ts`). |
 | **Audios** | Reemplazar `transcribirAudio()` en `src/core/si/transcripcion.ts` por un servicio de voz a texto. |
 
-Otros pendientes para producción: autenticación real, permisos por espacio de trabajo, ligar cuentas desde la interfaz (hoy están en el seed) y revisar las alertas por tiempo con una tarea programada (hoy se revisan al llegar eventos o acciones).
+Otros pendientes para producción: hosting con URL pública, almacenamiento de archivos y revisar las alertas por tiempo con una tarea programada (hoy se revisan al llegar eventos o acciones).
 
 ---
 
@@ -178,7 +213,7 @@ Otros pendientes para producción: autenticación real, permisos por espacio de 
 npm test
 ```
 
-Cubren el cálculo de avance, el estado y la fecha estimada; la SI con reglas con frases de carpintería y software; el mapeo de commits, PRs e issues; el vocabulario de cada plantilla; el flujo completo de los criterios de aceptación (avance, problema y respuesta del PM, foto con botones, 3 sillas más, PR fusionado, corrección de eventos); el chat del PM; y la conversión de respuestas de Claude, sin llamar a la API.
+Cubren el cálculo de avance, el estado y la fecha estimada; la SI con reglas con frases de carpintería y software; el mapeo de commits, PRs e issues; el vocabulario de cada plantilla; el flujo completo de los criterios de aceptación (avance, problema y respuesta del PM, foto con botones, 3 sillas más, PR fusionado, corrección de eventos); el chat del PM; la conversión de respuestas de Claude, sin llamar a la API; ligar cuentas y permisos; y el cálculo de cambios que se escriben en MongoDB.
 
 ## Terminología
 
