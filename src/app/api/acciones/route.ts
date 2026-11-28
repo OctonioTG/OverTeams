@@ -3,9 +3,11 @@ import { revisarAlertas } from '@/core/alertas';
 import { ejecutarAccion, type AccionDashboard } from '@/core/acciones';
 import { puedeEjecutar } from '@/core/permisos';
 import { conDb } from '@/data/store';
-import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 export async function POST(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const accion = (await req.json()) as AccionDashboard;
   return conDb(async (db) => {
     const sesion = await obtenerSesion(db);

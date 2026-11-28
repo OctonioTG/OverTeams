@@ -2,12 +2,14 @@
 import { NextResponse } from 'next/server';
 import { atenderPm } from '@/core/pmChat';
 import { conDb } from '@/data/store';
-import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 /** Con Claude, interpretar un mensaje puede tardar varios segundos. */
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const body = (await req.json()) as { pmId: string; text: string; replyToNotificationId?: string };
   if (!body.text?.trim()) return NextResponse.json({ error: 'Mensaje vacío' }, { status: 400 });
   return conDb(async (db) => {

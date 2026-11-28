@@ -2,9 +2,11 @@ import { NextResponse } from 'next/server';
 import { generarResumen } from '@/core/notificaciones';
 import { esPmDe } from '@/core/permisos';
 import { conDb } from '@/data/store';
-import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 export async function POST(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const body = (await req.json()) as { workspaceId: string; pmId: string };
   return conDb(async (db) => {
     const sesion = await obtenerSesion(db);

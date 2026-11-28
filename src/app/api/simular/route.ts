@@ -10,12 +10,14 @@ import { esPmDe } from '@/core/permisos';
 import { procesarEvento } from '@/core/pipeline';
 import type { ChannelId } from '@/core/types';
 import { conDb } from '@/data/store';
-import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 /** Con Claude, interpretar un mensaje puede tardar varios segundos. */
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const { channel, raw } = (await req.json()) as { channel: ChannelId; raw: unknown };
   const adapter = getAdapter(channel);
   if (!adapter) return NextResponse.json({ error: `Canal desconocido: ${channel}` }, { status: 400 });

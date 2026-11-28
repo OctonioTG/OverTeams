@@ -1,11 +1,13 @@
 import { NextResponse } from 'next/server';
 import { conDb } from '@/data/store';
 import { construirEstado } from '@/server/estado';
-import { obtenerSesion, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, respuestaSinAcceso } from '@/server/sesion';
 
 export const dynamic = 'force-dynamic';
 
 export async function GET(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const ws = new URL(req.url).searchParams.get('ws');
   return conDb(async (db) => {
     const sesion = await obtenerSesion(db);

@@ -42,3 +42,13 @@ export function respuestaSinAcceso(s: Sesion): NextResponse {
 }
 
 export const prohibido = (mensaje = 'No tienes permiso para esta acción.') => NextResponse.json({ error: mensaje, codigo: 'prohibido' }, { status: 403 });
+
+/**
+ * Rechaza de inmediato, sin leer la base, a quien no inició sesión.
+ * Devuelve null si puede continuar (hay sesión o es la demo abierta).
+ */
+export async function rechazarSinSesion(): Promise<NextResponse | null> {
+  if (!loginActivo()) return null;
+  const { userId } = await auth();
+  return userId ? null : respuestaSinAcceso({ tipo: 'sin_sesion' });
+}

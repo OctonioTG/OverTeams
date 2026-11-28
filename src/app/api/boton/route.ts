@@ -5,12 +5,14 @@ import { resolverAclaracion } from '@/core/pipeline';
 import { botonPm } from '@/core/pmChat';
 import type { BotonPayload } from '@/core/types';
 import { conDb } from '@/data/store';
-import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
+import { obtenerSesion, rechazarSinSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 /** Con Claude, interpretar un mensaje puede tardar varios segundos. */
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  const sinSesion = await rechazarSinSesion();
+  if (sinSesion) return sinSesion;
   const { messageId, personId, payload } = (await req.json()) as { messageId: string; personId: string; payload: BotonPayload };
   return conDb(async (db) => {
     const mensaje = db.chat.find((c) => c.id === messageId);
