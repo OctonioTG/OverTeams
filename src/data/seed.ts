@@ -2,6 +2,7 @@
  * Datos de ejemplo. Todas las fechas son relativas a `now` para que los estados
  * (detenido, atrasado, PR estancado…) siempre se vean igual en la demo.
  */
+import { sembrarAlertasConocidas } from '@/core/alertas';
 import { evaluarProyecto } from '@/core/estado';
 import { sumarDias } from '@/core/progress';
 import { resolveTemplate } from '@/core/templates';
@@ -542,7 +543,7 @@ export function buildSeed(now: Date): Db {
   const ev = crearEventos(now, people);
   const nt = crearNotificaciones(now);
 
-  return {
+  const db: Db = {
     version: SEED_VERSION,
     creadoEn: now.toISOString(),
     workspaces: structuredClone(WORKSPACES),
@@ -557,4 +558,6 @@ export function buildSeed(now: Date): Db {
     progressLog,
     alertasNotificadas: [],
   };
+  sembrarAlertasConocidas(db, now);
+  return db;
 }
