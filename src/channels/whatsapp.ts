@@ -1,5 +1,7 @@
 /**
- * WhatsApp (WhatsApp Cloud API de Meta).
+ * WhatsApp. Dos proveedores posibles (se usa el que tenga credenciales):
+ *   - WhatsApp Cloud API de Meta (oficial): whatsappApi.ts
+ *   - Green-API (no oficial, número normal con QR): greenApi.ts
  *
  * - toIncoming: convierte un mensaje del webhook de Meta (entry[].changes[].value.messages[])
  *   al formato único. Las fotos y audios se guardan como enlace a /api/medios/whatsapp/<id>.
@@ -16,6 +18,7 @@ import { nuevoId } from '@/core/ids';
 import { alConfirmar, mutate } from '@/data/store';
 import { texto } from './simulado';
 import type { ChannelAdapter, IncomingEvent } from './types';
+import { enviarArchivoGreen, enviarTextoGreen, greenConfigurado, textoConOpciones } from './greenApi';
 import { cuerpoMensaje, enviarWhatsapp, soloDigitos, whatsappConfigurado } from './whatsappApi';
 
 /** Mensaje tal como llega en el webhook de Meta. */
@@ -77,15 +80,26 @@ export const whatsappAdapter: ChannelAdapter = {
         createdAt: new Date().toISOString(),
       });
     });
-    if (!whatsappConfigurado()) return;
-    await alConfirmar(async () => {
-      // Una foto que llegó por WhatsApp se puede reenviar por su id (con el texto como pie).
-      const mediaId = /^\/api\/medios\/whatsapp\/(.+)$/.exec(msg.imageUrl ?? msg.imagenes?.[0] ?? '')?.[1];
-      const cuerpo = mediaId && !msg.botones?.length
-        ? { messaging_product: 'whatsapp', to: soloDigitos(to.address), type: 'image', image: { id: mediaId, caption: msg.text.slice(0, 1024) } }
-        : cuerpoMensaje(to.address, msg.text, { botones: msg.botones, chatId });
-      const wamid = await enviarWhatsapp(cuerpo);
-      return wamid ? { chatId, externoId: wamid } : undefined;
-    });
+    if (whatsappConfigurado()) {
+      await alConfirmar(async () => {
+        // Una foto que llegó por WhatsApp se puede reenviar por su id (con el texto como pie).
+        const mediaId = /^\/api\/medios\/whatsapp\/(.+)$/.exec(msg.imageUrl ?? msg.imagenes?.[0] ?? '')?.[1];
+        const cuerpo = mediaId && !msg.botones?.length
+          ? { messaging_product: 'whatsapp', to: soloDigitos(to.address), type: 'image', image: { id: mediaId, caption: msg.text.slice(0, 1024) } }
+          : cuerpoMensaje(to.address, msg.text, { botones: msg.botones, chatId });
+        const wamid = await enviarWhatsapp(cuerpo);
+        return wamid ? { chatId, externoId: wamid } : undefined;
+      });
+      return;
+    }
+    if (greenConfigurado()) {
+      await alConfirmar(async () => {
+        // Green-API solo puede mandar fotos con enlace público (las que llegaron por Green-API lo tienen).
+        const foto = [msg.imageUrl, ...(msg.imagenes ?? [])].find((u) => u && /^https?:\/\//.test(u));
+        const texto = textoConOpciones(msg.text, msg.botones);
+        const id = foto && !msg.botones?.length ? await enviarArchivoGreen(to.address, foto, texto) : await enviarTextoGreen(to.address, texto);
+        return id ? { chatId, externoId: id } : undefined;
+      });
+    }
   },
 };

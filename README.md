@@ -38,7 +38,7 @@ Los logos, favicons e imagen para compartir vienen del kit de marca: `public/mar
 
 - **`/dashboard`**: Resumen (con primeros pasos para un espacio nuevo), detalle de proyecto, equipo, calendario y configuración (incluye *Personas*). En el celular, la navegación está abajo.
 - **`/entrar`**, **`/registro`** y **`/bienvenida`**: acceso con Clerk y primer ingreso.
-- **`/api/webhooks/whatsapp`**: donde Meta entrega los mensajes de WhatsApp.
+- **`/api/webhooks/whatsapp`** y **`/api/webhooks/greenapi`**: donde Meta o Green-API entregan los mensajes de WhatsApp.
 
 Todo se actualiza en vivo (el dashboard consulta al servidor cada 1.5 s).
 
@@ -108,7 +108,8 @@ Cada pieza se activa sola al poner sus variables en `.env.local` (copia `.env.ex
 |---|---|---|
 | **Login (Clerk)** | `NEXT_PUBLIC_CLERK_PUBLISHABLE_KEY`, `CLERK_SECRET_KEY` | El dashboard pide iniciar sesión en `/entrar` (en español). Cada quien ve solo sus espacios de trabajo. |
 | **Base de datos (MongoDB)** | `MONGODB_URI` (y opcional `MONGODB_DB`, por defecto `over_teams`) | Los datos se guardan en MongoDB en lugar de `data/db.json`. |
-| **WhatsApp** | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | El bot recibe y manda mensajes reales por WhatsApp. |
+| **WhatsApp (Meta, oficial)** | `WHATSAPP_TOKEN`, `WHATSAPP_PHONE_NUMBER_ID`, `WHATSAPP_APP_SECRET`, `WHATSAPP_VERIFY_TOKEN` | El bot recibe y manda mensajes reales por WhatsApp. |
+| **WhatsApp (Green-API, no oficial)** | `GREENAPI_ID_INSTANCE`, `GREENAPI_API_TOKEN`, `GREENAPI_WEBHOOK_TOKEN` | Igual, con un número normal conectado por QR. |
 | **SI con Claude** | `ANTHROPIC_API_KEY` | Ver la sección siguiente. |
 
 ### Configurar MongoDB Atlas
@@ -153,6 +154,25 @@ Límites que hay que conocer:
 - **Ventana de 24 horas:** el bot solo puede escribirle libremente a alguien que le escribió en las últimas 24 h. Fuera de esa ventana hacen falta plantillas aprobadas por Meta (ver comentario en `src/channels/whatsapp.ts`). Para la prueba basta con que cada persona le mande un “hola” al bot al empezar el día.
 - **Fotos y audios** se muestran en el dashboard descargándolos de Meta, que los guarda unos 30 días. Para conservarlos, hará falta un almacenamiento de archivos.
 - **Audios:** sin un servicio de voz a texto, la SI no entiende lo que dicen; se adjuntan y el bot pregunta de qué elemento son.
+
+### Conectar WhatsApp con Green-API (no oficial, para empezar rápido)
+
+Conecta un número normal de WhatsApp escaneando un código QR, sin pasar por la verificación de Meta.
+
+> ⚠️ **Riesgo de bloqueo:** WhatsApp puede suspender números conectados con APIs no oficiales. Usa un **número exclusivo para el bot** (un chip nuevo o un WhatsApp Business aparte), nunca tu número personal. Para clientes reales, pasa a la API oficial de Meta: el código ya está listo y solo cambian las variables.
+
+1. Crea una cuenta en [green-api.com](https://green-api.com) y una instancia. El plan gratuito *Developer* solo permite **3 chats**: el PM y dos integrantes.
+2. En la consola de la instancia, escanea el código QR con el WhatsApp del número del bot.
+3. Copia el **idInstance** y el **apiTokenInstance**. Si la consola muestra una *API URL* distinta de `https://api.green-api.com`, cópiala también.
+4. Inventa una palabra secreta para `GREENAPI_WEBHOOK_TOKEN`.
+5. En la configuración de la instancia:
+   - **Webhook URL:** `https://TU-APP.vercel.app/api/webhooks/greenapi`
+   - **Webhook URL Token:** la misma palabra secreta.
+   - Activa **recibir notificaciones de mensajes y archivos entrantes**.
+6. En Vercel agrega `GREENAPI_ID_INSTANCE`, `GREENAPI_API_TOKEN`, `GREENAPI_WEBHOOK_TOKEN` (y `GREENAPI_API_URL` si aplica) y vuelve a desplegar.
+7. En Over Teams, *Configuración → Personas*: registra el WhatsApp de cada persona y pon **WhatsApp** como canal del PM.
+
+Diferencias con la API oficial: no hay botones; el bot manda las opciones numeradas y la persona contesta con el número (o con el nombre de la opción). Las respuestas del PM citando un aviso funcionan igual. Si están configuradas las dos, se usa la de Meta.
 
 ### Usuarios y permisos
 

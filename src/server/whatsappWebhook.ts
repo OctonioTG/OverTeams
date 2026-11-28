@@ -1,19 +1,32 @@
 /**
  * Qué hacer con cada mensaje que llega por el webhook de WhatsApp:
  *  - Desconocido → se le explica cómo darse de alta.
- *  - Respuesta a un botón → se aplica la opción elegida.
+ *  - Respuesta a un botón (o el número de una opción) → se aplica la opción elegida.
  *  - PM → consulta o instrucción al bot (y respuesta a notificaciones si cita una).
  *  - Integrante → reporte de avance (lo interpreta la SI).
  */
 import { whatsappAdapter, type WhatsappMensaje } from '@/channels/whatsapp';
+import { enviarTextoGreen, greenConfigurado } from '@/channels/greenApi';
 import { cuerpoMensaje, enviarWhatsapp, leerIdDeBoton, whatsappConfigurado } from '@/channels/whatsappApi';
 import { presionarBoton } from '@/core/botones';
 import { resolverPersona } from '@/core/identity';
 import { enviarAPersona } from '@/core/mensajeria';
 import { procesarEvento } from '@/core/pipeline';
 import { atenderPm } from '@/core/pmChat';
-import type { Db } from '@/core/types';
+import { normalizar } from '@/core/text';
+import type { BotonPayload, ChatMessage, Db } from '@/core/types';
 import { alConfirmar } from '@/data/store';
+
+/** Si el texto contesta la última pregunta con opciones del bot ("1", "2" o el nombre de la opción), devuelve cuál. */
+export function opcionElegida(db: Db, personId: string, texto: string | undefined): { mensaje: ChatMessage; payload: BotonPayload } | null {
+  const t = texto?.trim();
+  if (!t) return null;
+  const ultimo = [...db.chat].reverse().find((c) => c.personId === personId && c.channel === 'whatsapp' && c.direction === 'out' && c.botones?.length);
+  if (!ultimo?.botones || ultimo.botonesUsados) return null;
+  const n = /^\d{1,2}$/.test(t) ? Number(t) - 1 : ultimo.botones.findIndex((b) => normalizar(b.label) === normalizar(t));
+  const boton = ultimo.botones[n];
+  return boton ? { mensaje: ultimo, payload: boton.payload } : null;
+}
 
 export type ResultadoWhatsapp = 'repetido' | 'desconocido' | 'boton' | 'pm' | 'integrante' | 'ignorado';
 
@@ -24,9 +37,14 @@ export async function procesarMensajeWhatsapp(db: Db, m: WhatsappMensaje): Promi
 
   const persona = resolverPersona(db, 'whatsapp', m.from);
   if (!persona) {
+    const aviso = 'Hola 👋 Este número no está registrado en Over Teams. Pide a tu PM que te agregue con este número de WhatsApp en Configuración → Personas.';
     if (whatsappConfigurado()) {
       await alConfirmar(async () => {
-        await enviarWhatsapp(cuerpoMensaje(m.from, 'Hola 👋 Este número no está registrado en Over Teams. Pide a tu PM que te agregue con este número de WhatsApp en Configuración → Personas.'));
+        await enviarWhatsapp(cuerpoMensaje(m.from, aviso));
+      });
+    } else if (greenConfigurado()) {
+      await alConfirmar(async () => {
+        await enviarTextoGreen(m.from, aviso);
       });
     }
     return 'desconocido';
@@ -41,6 +59,13 @@ export async function procesarMensajeWhatsapp(db: Db, m: WhatsappMensaje): Promi
     const payload = ref && mensaje?.botones?.[ref.indice]?.payload;
     if (!mensaje || !payload) return 'ignorado';
     await presionarBoton(db, mensaje, persona.id, payload, wamid);
+    return 'boton';
+  }
+
+  // Sin botones (proveedores no oficiales): la persona contesta con el número o el texto de la opción.
+  const opcion = opcionElegida(db, persona.id, m.text?.body);
+  if (opcion) {
+    await presionarBoton(db, opcion.mensaje, persona.id, opcion.payload, wamid);
     return 'boton';
   }
 
