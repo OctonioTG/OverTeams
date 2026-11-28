@@ -4,6 +4,7 @@ import type { ReglaAlerta, Vocabulario } from '@/core/types';
 import type { EstadoDemo } from '@/server/estado';
 import { useDemo } from '../estado-demo';
 import { Boton, Panel } from '../ui';
+import { Personas } from './Personas';
 
 const CAMPOS_VOCAB: { key: keyof Vocabulario; label: string }[] = [
   { key: 'proyecto', label: 'Nivel 1 (singular)' },
@@ -246,9 +247,12 @@ function Crear({ data }: { data: EstadoDemo }) {
 
 export function Configuracion({ data }: { data: EstadoDemo }) {
   return (
-    <div className="grid gap-4 xl:grid-cols-2">
-      <EditarEspacio data={data} />
-      <Crear data={data} />
+    <div className="space-y-4">
+      <Personas data={data} />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <EditarEspacio data={data} />
+        <Crear data={data} />
+      </div>
     </div>
   );
 }

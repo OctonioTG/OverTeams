@@ -2,19 +2,28 @@
  * Entrada simulada de cualquier canal. En producción, cada plataforma tendrá
  * su propio webhook (/api/webhooks/<canal>) que hará exactamente esto mismo:
  * adapter.toIncoming(raw) → procesarEvento.
+ * Con login, solo un PM puede simular mensajes de su propio espacio (para probar).
  */
 import { NextResponse } from 'next/server';
 import { getAdapter } from '@/channels';
+import { esPmDe } from '@/core/permisos';
 import { procesarEvento } from '@/core/pipeline';
 import type { ChannelId } from '@/core/types';
 import { getDb, saveDb } from '@/data/store';
+import { obtenerSesion, prohibido, respuestaSinAcceso } from '@/server/sesion';
 
 export async function POST(req: Request) {
   const { channel, raw } = (await req.json()) as { channel: ChannelId; raw: unknown };
   const adapter = getAdapter(channel);
   if (!adapter) return NextResponse.json({ error: `Canal desconocido: ${channel}` }, { status: 400 });
   const db = getDb();
-  const resultado = await procesarEvento(db, adapter.toIncoming(raw));
+  const sesion = await obtenerSesion(db);
+  const evento = adapter.toIncoming(raw);
+  if (sesion.tipo !== 'demo') {
+    if (sesion.tipo !== 'persona') return respuestaSinAcceso(sesion);
+    if (!esPmDe(sesion.persona, evento.workspaceId)) return prohibido('Solo un PM del espacio puede usar los simuladores.');
+  }
+  const resultado = await procesarEvento(db, evento);
   saveDb();
   return NextResponse.json({ ok: true, estado: resultado.evento.estado, respuesta: resultado.respuesta });
 }

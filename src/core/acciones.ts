@@ -1,4 +1,5 @@
 /** Acciones del PM desde el dashboard. */
+import { guardarPersona, quitarDeEspacio, type DatosPersona } from './cuentas';
 import { fijarEtapa, registrarAvance } from './etapas';
 import { nuevoId } from './ids';
 import { corregirEvento } from './pipeline';
@@ -15,7 +16,9 @@ export type AccionDashboard =
   | { tipo: 'guardar_config'; workspaceId: string; nombre?: string; config: WorkspaceConfig }
   | { tipo: 'crear_espacio'; nombre: string; templateId: string; pmId: string }
   | { tipo: 'crear_proyecto'; workspaceId: string; nombre: string; codigo?: string; cliente?: string; fechaEntrega: string; alias?: string[] }
-  | { tipo: 'crear_elemento'; projectId: string; nombre: string; alias?: string[]; responsableId?: string | null; quantity?: number; peso?: number };
+  | { tipo: 'crear_elemento'; projectId: string; nombre: string; alias?: string[]; responsableId?: string | null; quantity?: number; peso?: number }
+  | ({ tipo: 'guardar_persona' } & DatosPersona)
+  | { tipo: 'quitar_persona'; workspaceId: string; personId: string };
 
 function slug(texto: string): string[] {
   const t = texto.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').trim();
@@ -82,6 +85,13 @@ export function ejecutarAccion(db: Db, a: AccionDashboard, now = new Date()): { 
       db.progressLog.push({ projectId: id, at: now.toISOString(), avance: 0 });
       return { ok: true, id };
     }
+    case 'guardar_persona': {
+      const { tipo: _tipo, ...datos } = a;
+      return { ok: true, id: guardarPersona(db, datos).id };
+    }
+    case 'quitar_persona':
+      quitarDeEspacio(db, a.personId, a.workspaceId);
+      return { ok: true };
     case 'crear_elemento': {
       const id = nuevoId('it');
       const item: Item = {

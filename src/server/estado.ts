@@ -19,6 +19,10 @@ export type AlertaVista =
 
 export type EstadoDemo = {
   now: string;
+  /** true si hay login (Clerk): se oculta el selector de usuario. */
+  login: boolean;
+  /** Persona que inició sesión (null en la demo abierta). */
+  yo: string | null;
   motor: 'reglas' | 'claude';
   workspaces: { id: string; nombre: string; templateId: string }[];
   templates: { id: string; nombre: string; descripcion: string }[];
@@ -35,12 +39,15 @@ export type EstadoDemo = {
   tarjetas: { activos: number; atrasados: number; entregasSemana: number; metrica: Metrica };
 };
 
-export function construirEstado(db: Db, workspaceId: string | null, now = new Date()): EstadoDemo {
-  const workspace = db.workspaces.find((w) => w.id === workspaceId) ?? db.workspaces[0];
+export function construirEstado(db: Db, workspaceId: string | null, now = new Date(), persona?: Person): EstadoDemo {
+  // Con sesión, solo se ven los espacios donde la persona es miembro.
+  const visibles = persona ? db.workspaces.filter((w) => persona.membresias.some((m) => m.workspaceId === w.id)) : db.workspaces;
+  const workspace = visibles.find((w) => w.id === workspaceId) ?? visibles[0];
+  const esPm = !persona || persona.membresias.some((m) => m.workspaceId === workspace.id && m.rol === 'pm');
   const { tpl, proyectos } = vistasDeEspacio(db, workspace.id, now);
   const miembros = miembrosDe(db, workspace.id);
   const ids = new Set(miembros.map((m) => m.id));
-  const personas = miembros.map((p) => ({ ...p, rol: rolEn(p, workspace.id), canal: canalDe(p, workspace.id) }));
+  const personas = miembros.map(({ clerkUserId: _oculto, ...p }) => ({ ...p, rol: rolEn(p, workspace.id), canal: canalDe(p, workspace.id) }));
 
   const eventos = db.events
     .filter((e) => e.workspaceId === workspace.id)
@@ -54,21 +61,25 @@ export function construirEstado(db: Db, workspaceId: string | null, now = new Da
   const banderas: AlertaVista[] = alertasActuales(db, workspace.id, now).map((a) => ({ tipo: 'bandera', ...a }));
 
   const activos = proyectos.filter((p) => p.estado !== 'terminado');
+  const companeros = new Set(db.people.filter((p) => !persona || p.membresias.some((m) => visibles.some((w) => w.id === m.workspaceId))).map((p) => p.id));
   return {
     now: now.toISOString(),
+    login: Boolean(persona),
+    yo: persona?.id ?? null,
     motor: motorSiActivo(),
-    workspaces: db.workspaces.map((w) => ({ id: w.id, nombre: w.nombre, templateId: w.templateId })),
+    workspaces: visibles.map((w) => ({ id: w.id, nombre: w.nombre, templateId: w.templateId })),
     templates: TEMPLATES.map((t) => ({ id: t.id, nombre: t.nombre, descripcion: t.descripcion })),
     workspace,
     tpl,
     proyectos,
     personas,
-    todasLasPersonas: db.people.map((p) => ({ ...p, rol: rolEn(p, workspace.id), canal: canalDe(p, workspace.id) })),
+    todasLasPersonas: db.people.filter((p) => companeros.has(p.id)).map(({ clerkUserId: _oculto, ...p }) => ({ ...p, rol: rolEn(p, workspace.id), canal: canalDe(p, workspace.id) })),
     eventos,
     alertas: [...eventosAlerta, ...banderas],
-    notificaciones: db.notifications.filter((n) => n.workspaceId === workspace.id).slice(-100),
+    notificaciones: db.notifications.filter((n) => n.workspaceId === workspace.id && (esPm || n.destinatarioId === persona?.id)).slice(-100),
     // La conversación de cada miembro (y de los PM en todos sus espacios).
-    chat: db.chat.filter((c) => ids.has(c.personId)).slice(-400),
+    // Un integrante solo ve su propia conversación.
+    chat: db.chat.filter((c) => ids.has(c.personId) && (esPm || c.personId === persona?.id)).slice(-400),
     tarjetas: {
       activos: activos.length,
       atrasados: proyectos.filter((p) => p.estado === 'atrasado').length,
