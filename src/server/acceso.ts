@@ -9,7 +9,7 @@ export async function exigirSesion(): Promise<void> {
   if (!userId) redirect('/entrar');
 }
 
-/** Pantallas que solo existen con login (entrar, registro, bienvenida): sin Clerk, a la demo. */
+/** Pantallas que solo existen con login (entrar, registro, bienvenida): sin Clerk, al dashboard. */
 export function exigirLoginActivo(): void {
-  if (!loginActivo()) redirect('/demo');
+  if (!loginActivo()) redirect('/dashboard');
 }

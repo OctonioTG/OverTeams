@@ -19,23 +19,13 @@ export function Encabezado() {
   return (
     <header className="sticky top-0 z-30 border-b border-linea bg-superficie/95 backdrop-blur">
       <div className="mx-auto flex max-w-[1600px] flex-wrap items-center gap-x-4 gap-y-2 px-4 py-2.5">
-        <Link href="/demo" className="flex items-center gap-2 font-semibold">
+        <Link href="/dashboard" className="flex items-center gap-2 font-semibold">
           <span className="flex h-7 w-7 items-center justify-center rounded-md bg-pino text-white" aria-hidden>
             <Sparkles className="h-4 w-4" />
           </span>
           <span>Over Teams</span>
         </Link>
 
-        <nav className="flex gap-1 text-sm" aria-label="Secciones">
-          {[
-            ['/demo', 'Demo'],
-            ['/dashboard', 'Dashboard'],
-          ].map(([href, label]) => (
-            <Link key={href} href={href} className={cx('rounded-md px-2.5 py-1', ruta.startsWith(href) ? 'bg-pino-suave font-medium text-pino' : 'text-tenue hover:text-tinta')}>
-              {label}
-            </Link>
-          ))}
-        </nav>
 
         <div className="ml-auto flex flex-wrap items-center gap-2 text-sm">
           <label className="flex items-center gap-1.5">
