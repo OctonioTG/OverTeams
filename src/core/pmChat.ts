@@ -2,6 +2,7 @@
  * Chat del PM con el bot: consultas en lenguaje natural y acciones con
  * confirmación. Las respuestas son cortas y usan el vocabulario del espacio.
  */
+import { NOMBRE_CANAL } from './canales';
 import type { ProjectView } from './estado';
 import { fechaCorta, hace } from './fechas';
 import { canalDe, miembrosDe, rolEn } from './identity';
@@ -12,7 +13,7 @@ import { generarResumen, responderNotificacion } from './notificaciones';
 import { getPmAssistant } from './si';
 import type { PmContext, PmInterpretacion } from './si/pmAssistant';
 import { resolveTemplate } from './templates';
-import type { AccionPendiente, Boton, Db, Person, Vocabulario } from './types';
+import type { AccionPendiente, Boton, ChatChannelId, Db, Person, Vocabulario } from './types';
 import { vistasDeEspacio } from './vistas';
 import { atrasados, conArticulo, nombreProyecto } from './vocab';
 
@@ -197,7 +198,7 @@ export async function atenderPm(db: Db, pmId: string, texto: string, opts: { rep
     const notif = db.notifications.find((n) => n.id === opts.replyToNotificationId);
     const destinatario = db.people.find((p) => p.id === notif?.origenPersonId);
     const canal = await responderNotificacion(db, pm.id, opts.replyToNotificationId, texto);
-    const r: RespuestaPm = { text: canal && destinatario ? `↪️ Le mandé tu respuesta a ${destinatario.nombre} por ${canal === 'whatsapp' ? 'WhatsApp' : canal === 'teams' ? 'Teams' : canal === 'discord' ? 'Discord' : canal}.` : 'No encontré a quién responderle.', workspaceId: notif?.workspaceId };
+    const r: RespuestaPm = { text: canal && destinatario ? `↪️ Le mandé tu respuesta a ${destinatario.nombre} por ${NOMBRE_CANAL[canal as ChatChannelId]}.` : 'No encontré a quién responderle.', workspaceId: notif?.workspaceId };
     await enviar(db, pm, r);
     return r;
   }

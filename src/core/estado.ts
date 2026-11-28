@@ -48,6 +48,8 @@ export type ProjectView = {
   banderas: Bandera[];
   ultimaActividad: string | null;
   etapaActual: string | null;
+  /** Etapas en curso de sus elementos activos, de la más avanzada a la menos. */
+  etapasEnCurso: string[];
 };
 
 /** Diferencia (avance esperado − real) a partir de la cual se considera atrasado. */
@@ -216,5 +218,6 @@ export function evaluarProyecto(
     banderas,
     ultimaActividad,
     etapaActual: masAtrasado?.etapaActual ?? null,
+    etapasEnCurso: [...new Set([...activos].sort((a, b) => b.avance - a.avance).map((v) => v.etapaActual!))],
   };
 }
