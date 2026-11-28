@@ -74,6 +74,15 @@ export async function escribirCambios(c: Cambios, revision: number): Promise<voi
   }
 }
 
+/** Guarda el id que la plataforma asignó a cada mensaje enviado (para reconocer respuestas). */
+export async function marcarExternos(externos: { chatId: string; externoId: string }[]): Promise<void> {
+  const mdb = await base();
+  await mdb.collection<Documento>('mensajes').bulkWrite(
+    externos.map((x) => ({ updateOne: { filter: { _id: x.chatId }, update: { $set: { externoId: x.externoId } } } })),
+    { ordered: false },
+  );
+}
+
 /** Reemplaza todo el contenido (lo usa el script de datos de ejemplo). */
 export async function reemplazarTodo(db: Db): Promise<void> {
   const mdb = await base();

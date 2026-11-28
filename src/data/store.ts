@@ -11,7 +11,7 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import path from 'node:path';
 import type { Db } from '@/core/types';
 import { calcularCambios, hayCambios } from './colecciones';
-import { ConflictoDeRevision, escribirCambios, leerDb } from './mongo';
+import { ConflictoDeRevision, escribirCambios, leerDb, marcarExternos } from './mongo';
 import { buildSeed, SEED_VERSION } from './seed';
 
 const RUTA_DB = path.join(process.cwd(), 'data', 'db.json');
@@ -19,10 +19,14 @@ const INTENTOS = 3;
 
 type Estado = { db: Db | null; persistir: boolean; cola: Promise<unknown> };
 
-const g = globalThis as unknown as { __overTeamsStore?: Estado; __overTeamsContexto?: AsyncLocalStorage<Db> };
+/** Algo que debe pasar solo si los cambios se guardaron (por ejemplo, mandar un WhatsApp). */
+export type Pendiente = () => Promise<{ chatId: string; externoId: string } | void>;
+type Contexto = { db: Db; pendientes: Pendiente[] };
+
+const g = globalThis as unknown as { __overTeamsStore?: Estado; __overTeamsCtx?: AsyncLocalStorage<Contexto> };
 const estado: Estado = (g.__overTeamsStore ??= { db: null, persistir: !process.env.VITEST, cola: Promise.resolve() });
-/** Base de la petición en curso (modo mongo). */
-const contexto: AsyncLocalStorage<Db> = (g.__overTeamsContexto ??= new AsyncLocalStorage<Db>());
+/** Base y envíos pendientes de la petición en curso. */
+const contexto: AsyncLocalStorage<Contexto> = (g.__overTeamsCtx ??= new AsyncLocalStorage<Contexto>());
 
 export function modoDatos(): 'archivo' | 'mongo' {
   return process.env.MONGODB_URI && !process.env.VITEST ? 'mongo' : 'archivo';
@@ -66,38 +70,75 @@ function enCola<T>(fn: () => Promise<T>): Promise<T> {
 /* ───────── API común ───────── */
 
 /**
+ * Registra algo que debe ejecutarse solo después de guardar (mandar mensajes a
+ * plataformas reales). Así, si la petición se repite por un conflicto, no se
+ * manda dos veces. Fuera de conDb() (pruebas, scripts) se ejecuta de inmediato.
+ */
+export async function alConfirmar(fn: Pendiente): Promise<void> {
+  const ctx = contexto.getStore();
+  if (ctx) ctx.pendientes.push(fn);
+  else await fn();
+}
+
+/** Ejecuta los envíos pendientes; un fallo no detiene a los demás. Devuelve los ids externos. */
+async function ejecutarPendientes(pendientes: Pendiente[]): Promise<{ chatId: string; externoId: string }[]> {
+  const externos: { chatId: string; externoId: string }[] = [];
+  for (const p of pendientes) {
+    try {
+      const r = await p();
+      if (r) externos.push(r);
+    } catch (e) {
+      console.error('[envío] Falló un envío a una plataforma:', (e as Error).message);
+    }
+  }
+  return externos;
+}
+
+/**
  * Ejecuta `fn` con la base y guarda lo que cambie. Es la forma de acceder a los
  * datos desde las rutas de la API. En modo mongo reintenta si otra petición
- * escribió al mismo tiempo (por eso `fn` debe poder repetirse).
+ * escribió al mismo tiempo (por eso `fn` debe poder repetirse). Los envíos a
+ * plataformas se hacen después de guardar.
  */
 export async function conDb<T>(fn: (db: Db) => Promise<T> | T): Promise<T> {
   if (modoDatos() === 'archivo') {
     return enCola(async () => {
-      const db = getDb();
-      const r = await fn(db);
-      saveDb();
+      const ctx: Contexto = { db: getDb(), pendientes: [] };
+      const r = await contexto.run(ctx, () => fn(ctx.db));
+      guardarArchivo(ctx.db);
+      const externos = await ejecutarPendientes(ctx.pendientes);
+      if (externos.length) {
+        for (const x of externos) {
+          const m = ctx.db.chat.find((c) => c.id === x.chatId);
+          if (m) m.externoId = x.externoId;
+        }
+        guardarArchivo(ctx.db);
+      }
       return r;
     });
   }
   for (let intento = 1; ; intento++) {
     const { db, revision } = await leerDb(SEED_VERSION);
     const antes = structuredClone(db);
-    const r = await contexto.run(db, () => fn(db));
+    const ctx: Contexto = { db, pendientes: [] };
+    const r = await contexto.run(ctx, () => fn(db));
     const cambios = calcularCambios(antes, db);
-    if (!hayCambios(cambios)) return r;
     try {
-      await escribirCambios(cambios, revision);
-      return r;
+      if (hayCambios(cambios)) await escribirCambios(cambios, revision);
     } catch (e) {
       if (!(e instanceof ConflictoDeRevision) || intento >= INTENTOS) throw e;
+      continue;
     }
+    const externos = await ejecutarPendientes(ctx.pendientes);
+    if (externos.length) await marcarExternos(externos);
+    return r;
   }
 }
 
 /** Base actual: la de la petición en curso o, en modo archivo, la de memoria. */
 export function getDb(): Db {
   const enCurso = contexto.getStore();
-  if (enCurso) return enCurso;
+  if (enCurso) return enCurso.db;
   if (modoDatos() === 'mongo') throw new Error('En modo mongo los datos se usan dentro de conDb()');
   if (!estado.db) estado.db = cargarArchivo();
   return estado.db;

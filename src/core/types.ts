@@ -133,6 +133,8 @@ export type Person = {
   correo?: string;
   /** Id del usuario en Clerk, una vez que entró por primera vez. */
   clerkUserId?: string;
+  /** Dirección exacta que dio la plataforma al escribir (ej. wa_id de WhatsApp); se usa para responder. */
+  direccionesEnvio?: Partial<Record<ChannelId, string>>;
 };
 
 export type ValorCampo = number | string;
@@ -263,6 +265,8 @@ export type ChatMessage = {
   replyToNotificationId?: string;
   workspaceId?: string;
   createdAt: string;
+  /** Id que le dio la plataforma (por ejemplo, el wamid de WhatsApp). */
+  externoId?: string;
 };
 
 export type AccionPendiente =
