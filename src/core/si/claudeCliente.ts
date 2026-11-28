@@ -1,17 +1,18 @@
 /**
- * Cliente de Claude (API de Anthropic) para la Súper Inteligencia (SI).
- * Solo se usa si existe ANTHROPIC_API_KEY. Pide la respuesta como JSON
- * validado contra un esquema (salida estructurada).
+ * Cliente de IA para la Súper Inteligencia (SI).
+ * Soporta Claude (ANTHROPIC_API_KEY) y Gemini (GEMINI_API_KEY).
+ * Pide la respuesta como JSON validado contra un esquema (salida estructurada).
  */
 import Anthropic from '@anthropic-ai/sdk';
 
-/** Modelo por defecto; se puede cambiar con la variable SI_MODELO. */
+/** Modelo por defecto para Claude y Gemini; se puede cambiar con SI_MODELO. */
 export const MODELO_POR_DEFECTO = 'claude-opus-5-5';
+export const GEMINI_MODELO_POR_DEFECTO = 'gemini-3.8-flash';
 
 let cliente: Anthropic | null = null;
 
 export function claudeDisponible(): boolean {
-  return Boolean(process.env.ANTHROPIC_API_KEY);
+  return Boolean(process.env.ANTHROPIC_API_KEY || process.env.GEMINI_API_KEY);
 }
 
 function obtenerCliente(): Anthropic {
@@ -21,7 +22,35 @@ function obtenerCliente(): Anthropic {
 
 export class RespuestaSiInvalida extends Error {}
 
+async function pedirJsonGemini<T>(system: string, mensaje: string, schema: Record<string, unknown>): Promise<T> {
+  const modelo = process.env.SI_MODELO || GEMINI_MODELO_POR_DEFECTO;
+  const url = `https://generativelanguage.googleapis.com/v1beta/models/${encodeURIComponent(modelo)}:generateContent?key=${encodeURIComponent(process.env.GEMINI_API_KEY!)}`;
+  const r = await fetch(url, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      systemInstruction: { parts: [{ text: system }] },
+      contents: [{ role: 'user', parts: [{ text: mensaje }] }],
+      generationConfig: {
+        responseMimeType: 'application/json',
+        responseJsonSchema: schema,
+      },
+    }),
+  });
+  const data = (await r.json().catch(() => ({}))) as {
+    candidates?: Array<{ content?: { parts?: Array<{ text?: string }> }; finishReason?: string }>;
+    error?: { message?: string };
+  };
+  if (!r.ok) throw new RespuestaSiInvalida(`Gemini respondió ${r.status}: ${data.error?.message ?? 'sin detalle'}`);
+  const texto = data.candidates?.[0]?.content?.parts?.find((p) => typeof p.text === 'string')?.text;
+  if (!texto) throw new RespuestaSiInvalida('Respuesta de Gemini sin texto');
+  return JSON.parse(texto) as T;
+}
+
 export async function pedirJson<T>(system: string, mensaje: string, schema: Record<string, unknown>): Promise<T> {
+  if (!process.env.ANTHROPIC_API_KEY && process.env.GEMINI_API_KEY) {
+    return pedirJsonGemini<T>(system, mensaje, schema);
+  }
   const respuesta = await obtenerCliente().beta.messages.create({
     model: process.env.SI_MODELO || MODELO_POR_DEFECTO,
     max_tokens: 4000,
