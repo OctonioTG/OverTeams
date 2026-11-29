@@ -1,5 +1,5 @@
 /**
- * Cliente de IA para la Súper Inteligencia (SI).
+ * Cliente del modelo de lenguaje de la Súper Inteligencia (SI).
  * Soporta Claude (ANTHROPIC_API_KEY) y Gemini (GEMINI_API_KEY).
  * Pide la respuesta como JSON validado contra un esquema (salida estructurada).
  */
