@@ -55,7 +55,7 @@ function Elemento({ vista, data }: { vista: ItemView; data: EstadoApp }) {
             <RielEtapas vista={vista} />
             <span className="w-9 text-right text-xs font-medium">{pct(vista.avance)}</span>
           </div>
-          <p className="mt-1 text-xs text-tenue">{vista.etapaActual ? `En ${vista.etapaActual}` : 'Terminado'}</p>
+          <p className="mt-1 text-xs text-tenue">{vista.etapaActual ?? 'Terminado ✓'}</p>
         </div>
         {responsable && <Avatar nombre={responsable.nombre} color={responsable.color} size="sm" />}
         <ChevronDown className={cx('h-4 w-4 text-tenue transition-transform', abierto && 'rotate-180')} aria-hidden />
@@ -184,27 +184,31 @@ export function Proyecto({ id, data, navegar }: { id: string; data: EstadoApp; n
           <Barra valor={pv.avance} className="h-2.5" color={pv.color === 'rojo' ? 'rojo' : 'tinta'} />
           <span className="text-lg font-semibold">{pct(pv.avance)}</span>
         </div>
-        <p className="mt-1 text-xs text-tenue">Debería llevar {pct(pv.esperado)} según el tiempo transcurrido.</p>
-        <dl className="mt-4 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
+        <dl className="mt-5 grid grid-cols-2 gap-4 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-xs text-tenue">Entrega prometida</dt>
-            <dd className="font-medium">
+            <dd className="mt-1 font-medium">
               <input
                 type="date"
                 aria-label="Fecha de entrega prometida"
-                className="rounded-lg border border-linea bg-superficie px-1.5 py-0.5 text-sm"
+                className="rounded-lg border border-linea bg-superficie px-2 py-1 text-sm"
                 value={pv.project.fechaEntrega.slice(0, 10)}
                 onChange={(e) => e.target.value && enviar('/api/acciones', { tipo: 'cambiar_fecha', projectId: id, fecha: `${e.target.value}T18:00:00` })}
               />
             </dd>
           </div>
           <div>
-            <dt className="text-xs text-tenue">Fecha estimada</dt>
-            <dd className={cx('font-medium', tarde && 'text-ambar')}>{pv.estimada ? fechaCorta(pv.estimada) : 'Sin ritmo suficiente'}</dd>
+            <dt className="text-xs text-tenue">Entrega estimada</dt>
+            <dd className={cx('mt-1.5 font-medium', tarde && 'text-ambar')}>
+              {pv.estimada ? fechaCorta(pv.estimada) : 'Falta avance para estimarla'}
+              {tarde && <span className="ml-1 text-xs">(después de lo prometido)</span>}
+            </dd>
           </div>
           <div>
-            <dt className="text-xs text-tenue">Ritmo reciente</dt>
-            <dd className="font-medium">{pv.ritmo > 0 ? `~${(pv.ritmo * 100).toFixed(1)}% por día` : "Sin avances recientes"}</dd>
+            <dt className="text-xs text-tenue">Debería llevar</dt>
+            <dd className="mt-1.5 font-medium">
+              {pct(pv.esperado)} <span className="text-xs font-normal text-tenue">para esta fecha</span>
+            </dd>
           </div>
         </dl>
         {pv.banderas.length > 0 && (

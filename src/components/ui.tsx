@@ -128,11 +128,11 @@ export function Panel({ titulo, descripcion, accion, children, className }: { ti
     <section className={cx('rounded-xl border border-linea bg-superficie', className)}>
       {(titulo || accion) && (
         <header className="flex items-start justify-between gap-3 px-5 pb-3 pt-4">
-          <div>
+          <div className="min-w-0">
             <h2 className="text-[15px] font-semibold">{titulo}</h2>
             {descripcion && <p className="mt-0.5 text-xs text-tenue">{descripcion}</p>}
           </div>
-          {accion}
+          {accion && <div className="shrink-0">{accion}</div>}
         </header>
       )}
       {children}

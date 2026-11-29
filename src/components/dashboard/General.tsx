@@ -1,5 +1,6 @@
 'use client';
-import { AlertTriangle, ArrowRight, Check, CheckCircle2, CircleHelp, Send } from 'lucide-react';
+import { AlertTriangle, ArrowRight, CalendarClock, Check, CheckCircle2, CircleHelp, Layers, Package, Send, Wallet } from 'lucide-react';
+import type { LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { NOMBRE_CANAL } from '@/core/canales';
 import { hace } from '@/core/fechas';
@@ -47,20 +48,26 @@ function PrimerosPasos({ data, navegar }: { data: EstadoApp; navegar: Navegar })
 function Cifras({ data }: { data: EstadoApp }) {
   const v = data.tpl.vocabulario;
   const t = data.tarjetas;
-  const cifras = [
-    { etiqueta: activos(v), valor: String(t.activos) },
-    { etiqueta: atrasados(v), valor: String(t.atrasados), alerta: t.atrasados > 0 },
-    { etiqueta: 'Entregas en 7 días', valor: String(t.entregasSemana) },
-    { etiqueta: t.metrica.etiqueta, valor: t.metrica.formato === 'moneda' ? moneda(t.metrica.valor) : String(t.metrica.valor) },
+  const cifras: { etiqueta: string; valor: string; icono: LucideIcon; alerta?: boolean }[] = [
+    { etiqueta: activos(v), valor: String(t.activos), icono: Package },
+    { etiqueta: atrasados(v), valor: String(t.atrasados), icono: AlertTriangle, alerta: t.atrasados > 0 },
+    { etiqueta: 'Entregas en 7 días', valor: String(t.entregasSemana), icono: CalendarClock },
+    { etiqueta: t.metrica.etiqueta, valor: t.metrica.formato === 'moneda' ? moneda(t.metrica.valor) : String(t.metrica.valor), icono: t.metrica.formato === 'moneda' ? Wallet : Layers },
   ];
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-      {cifras.map((c) => (
-        <div key={c.etiqueta} className="rounded-xl border border-linea bg-superficie px-4 py-4">
-          <p className="text-xs text-tenue">{c.etiqueta}</p>
-          <p className={cx('mt-1 text-2xl font-semibold tracking-tight sm:text-3xl', c.alerta && 'text-rojo')}>{c.valor}</p>
-        </div>
-      ))}
+      {cifras.map((c) => {
+        const Icono = c.icono;
+        return (
+          <div key={c.etiqueta} className={cx('rounded-xl border px-4 py-4', c.alerta ? 'border-rojo/30 bg-rojo-suave/50' : 'border-linea bg-superficie')}>
+            <div className={cx('flex items-center gap-2', c.alerta ? 'text-rojo' : 'text-tenue')}>
+              <Icono className="h-4 w-4" aria-hidden />
+              <span className="text-xs font-medium">{c.etiqueta}</span>
+            </div>
+            <p className={cx('mt-2 text-3xl font-semibold tracking-tight', c.alerta && 'text-rojo')}>{c.valor}</p>
+          </div>
+        );
+      })}
     </div>
   );
 }
@@ -180,7 +187,7 @@ function ListaProyectos({ data, navegar }: { data: EstadoApp; navegar: Navegar }
                           {p.project.nombre}
                           <span className="ml-2 text-xs font-normal text-tenue">{p.project.codigo}</span>
                         </p>
-                        <p className="truncate text-xs text-tenue">{p.etapasEnCurso.length ? `En ${p.etapasEnCurso.join(', ')}` : 'Terminado'}</p>
+                        <p className="truncate text-xs text-tenue">{p.etapasEnCurso.length ? p.etapasEnCurso.join(' · ') : 'Terminado ✓'}</p>
                       </div>
                       <ChipEstado color={p.color}>{p.etiquetaEstado}</ChipEstado>
                     </div>

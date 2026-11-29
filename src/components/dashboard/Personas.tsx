@@ -1,6 +1,6 @@
 'use client';
 /** Alta de integrantes y PM: su correo (para entrar al dashboard) y sus cuentas en cada canal. */
-import { Pencil, UserPlus } from 'lucide-react';
+import { Mail, Pencil, UserPlus } from 'lucide-react';
 import { useState } from 'react';
 import { NOMBRE_CANAL } from '@/core/canales';
 import type { ChannelId, ChatChannelId, Rol } from '@/core/types';
@@ -57,10 +57,11 @@ export function Personas({ data }: { data: EstadoApp }) {
 
   return (
     <Panel
-      titulo={`Personas de ${data.workspace.nombre}`}
+      titulo="Personas"
+      descripcion="Quién recibe los avisos y con qué cuenta escribe en cada canal."
       accion={
-        <Boton variante="suave" onClick={() => setForm({ ...vacio })}>
-          <UserPlus className="h-4 w-4" aria-hidden /> Agregar persona
+        <Boton variante="primario" className="whitespace-nowrap" onClick={() => setForm({ ...vacio })}>
+          <UserPlus className="h-4 w-4" aria-hidden /> Agregar
         </Boton>
       }
     >
@@ -72,8 +73,8 @@ export function Personas({ data }: { data: EstadoApp }) {
               <p className="text-sm font-medium">
                 {p.nombre} <span className="font-normal text-tenue">· {p.rol === 'pm' ? 'PM' : p.rol === 'cliente' ? 'Cliente' : v.integrante}</span>
               </p>
-              <p className="flex flex-wrap items-center gap-x-3 text-xs text-tenue">
-                <span>{p.correo ?? 'Sin correo (no entra al dashboard)'}</span>
+              <p className="flex flex-wrap items-center gap-x-3 gap-y-0.5 text-xs text-tenue">
+                {p.correo ? <span className="inline-flex items-center gap-1"><Mail className="h-3 w-3" /> {p.correo}</span> : <span className="italic">Sin acceso al panel</span>}
                 {Object.entries(p.identidades).map(([canal, valor]) => (
                   <span key={canal} className="inline-flex items-center gap-1">
                     <IconoCanal canal={canal as ChannelId} className="h-3 w-3" /> {valor}
