@@ -5,8 +5,9 @@
  *  - PM → consulta o instrucción al bot (y respuesta a notificaciones si cita una).
  *  - Integrante → reporte de avance (lo interpreta la SI).
  */
-import { whatsappAdapter, type WhatsappMensaje } from '@/channels/whatsapp';
+import { enlaceMedio, whatsappAdapter, type WhatsappMensaje } from '@/channels/whatsapp';
 import { enviarTextoGreen, greenConfigurado } from '@/channels/greenApi';
+import { transcribirDesdeUrl } from '@/core/si/transcripcion';
 import { cuerpoMensaje, enviarWhatsapp, leerIdDeBoton, whatsappConfigurado } from '@/channels/whatsappApi';
 import { presionarBoton } from '@/core/botones';
 import { resolverPersona } from '@/core/identity';
@@ -70,10 +71,13 @@ export async function procesarMensajeWhatsapp(db: Db, m: WhatsappMensaje): Promi
   }
 
   if (persona.membresias.some((x) => x.rol === 'pm')) {
-    const texto = m.text?.body?.trim() ?? m.image?.caption?.trim();
     const ws = persona.membresias.find((x) => x.rol === 'pm')?.workspaceId;
+    // El PM puede preguntar por texto o por nota de voz (se transcribe con Gemini).
+    let texto = m.text?.body?.trim() ?? m.image?.caption?.trim();
+    if (!texto && m.audio) texto = (await transcribirDesdeUrl(enlaceMedio(m.audio) ?? ''))?.trim();
     if (!texto) {
-      await enviarAPersona(db, persona.id, { text: 'Por ahora, en el chat del PM solo leo mensajes de texto.', workspaceId: ws }, 'whatsapp');
+      const aviso = m.audio ? 'No pude entender tu nota de voz. ¿Me la escribes?' : 'Mándame tu pregunta por texto o por nota de voz.';
+      await enviarAPersona(db, persona.id, { text: aviso, workspaceId: ws }, 'whatsapp');
       return 'pm';
     }
     // Si cita una notificación, la respuesta le llega al integrante que la originó.

@@ -47,7 +47,7 @@ Todo se actualiza en vivo (el dashboard consulta al servidor cada 1.5 s).
 ## Cómo se usa con WhatsApp
 
 1. El PM da de alta a su equipo en *Configuración → Personas* con su número de WhatsApp.
-2. Los integrantes le escriben al número del bot como a cualquier contacto: “ya lijé la alacena de los Ramírez”, una foto, un audio, “me faltan las bisagras del closet”.
+2. Los integrantes le escriben al número del bot como a cualquier contacto: “ya lijé la alacena de los Ramírez”, una foto, una **nota de voz** o “me faltan las bisagras del closet”. La SI transcribe los audios con Gemini.
 3. La SI identifica el proyecto, el elemento y la etapa, actualiza el avance y le contesta al integrante. Si no está segura, pregunta con botones (*¿De qué orden es?*).
 4. El PM recibe por WhatsApp los avisos importantes (problemas, dudas, etapas terminadas, alertas). Si **responde citando el aviso**, su respuesta le llega al integrante.
 5. El PM también le puede preguntar al bot: “¿cómo va la cocina Ramírez?”, “¿qué está atrasado?”, “pásale la isla a Pedro” (confirma con botones).
@@ -153,7 +153,7 @@ Límites que hay que conocer:
 - **El token temporal dura 24 horas.** Para uno permanente: en Meta Business, *Configuración del negocio → Usuarios del sistema*, crea un usuario del sistema con acceso a la app y genera un token con los permisos `whatsapp_business_messaging` y `whatsapp_business_management`.
 - **Ventana de 24 horas:** el bot solo puede escribirle libremente a alguien que le escribió en las últimas 24 h. Fuera de esa ventana hacen falta plantillas aprobadas por Meta (ver comentario en `src/channels/whatsapp.ts`). Para la prueba basta con que cada persona le mande un “hola” al bot al empezar el día.
 - **Fotos y audios** se muestran en el dashboard descargándolos de Meta, que los guarda unos 30 días. Para conservarlos, hará falta un almacenamiento de archivos.
-- **Audios:** sin un servicio de voz a texto, la SI no entiende lo que dicen; se adjuntan y el bot pregunta de qué elemento son.
+- **Notas de voz:** con `GEMINI_API_KEY` configurada, la SI **transcribe** los audios (del integrante y del PM) y los interpreta igual que un texto. Sin clave, el audio se adjunta pero no se interpreta.
 
 ### Conectar WhatsApp con Green-API (no oficial, para empezar rápido)
 
@@ -257,7 +257,7 @@ Cada adaptador en `src/channels/` ya implementa `toIncoming(raw)` y `send(to, ms
 | **Microsoft Teams** | Registrar un Azure Bot con el canal de Teams; endpoint con Bot Framework (`CloudAdapter`); guardar la `ConversationReference` para mensajes proactivos; botones como Adaptive Cards. |
 | **Correo** | Servicio de *inbound parse* (SendGrid, Mailgun o Postmark) que haga POST al webhook; responder por SMTP o la API del proveedor (los botones se vuelven enlaces). |
 | **GitHub** | Webhook del repositorio u organización con eventos `push`, `pull_request` e `issues`; validar `X-Hub-Signature-256`; el tipo llega en `X-GitHub-Event`. El mapeo a tareas ya existe (`repoMapping.ts`). |
-| **Audios** | Reemplazar `transcribirAudio()` en `src/core/si/transcripcion.ts` por un servicio de voz a texto. |
+| **Notas de voz** | ✅ Se transcriben con Gemini (`GEMINI_API_KEY`). Para otro proveedor, cambia `src/core/si/transcripcion.ts`. |
 
 Otros pendientes para producción: hosting con URL pública, almacenamiento de archivos y revisar las alertas por tiempo con una tarea programada (hoy se revisan al llegar eventos o acciones).
 

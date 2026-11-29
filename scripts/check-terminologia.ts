@@ -74,10 +74,18 @@ function principal() {
     for (const h of buscarEnTexto(rel)) hallazgos.push({ archivo: rel, linea: 0, texto: '(nombre de archivo)', palabra: h.palabra });
     for (const h of buscarEnTexto(readFileSync(archivo, 'utf8'))) hallazgos.push({ archivo: rel, ...h });
   }
-  // Mensajes de commit.
+  // Mensajes de commit: solo los que aún no subes. Los ya publicados en GitHub
+  // no se pueden corregir sin reescribir el historial, así que no se revisan.
   try {
-    const log = execSync('git log --format=%B', { cwd: RAIZ, encoding: 'utf8' });
-    for (const h of buscarEnTexto(log)) hallazgos.push({ archivo: '(mensajes de commit)', ...h });
+    let rango = '';
+    try {
+      execSync('git rev-parse --abbrev-ref --symbolic-full-name @{upstream}', { cwd: RAIZ, stdio: 'pipe' });
+      rango = '@{upstream}..HEAD';
+    } catch {
+      // Sin rama remota configurada: se revisan todos los commits locales.
+    }
+    const log = execSync(`git log --format=%B ${rango}`, { cwd: RAIZ, encoding: 'utf8' });
+    for (const h of buscarEnTexto(log)) hallazgos.push({ archivo: '(mensajes de commit sin subir)', ...h });
   } catch {
     // Sin git disponible: se omite esta revisión.
   }
