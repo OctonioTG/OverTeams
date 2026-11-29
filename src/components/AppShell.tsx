@@ -4,7 +4,7 @@
  * celular, barra superior y navegación abajo, al alcance del pulgar.
  */
 import { UserButton } from '@clerk/nextjs';
-import { CalendarDays, LayoutGrid, Settings, Users } from 'lucide-react';
+import { CalendarDays, LayoutGrid, Plus, Settings, Users } from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { Vista } from './dashboard/comun';
 import { useApp } from './estado-app';
@@ -61,6 +61,11 @@ export function AppShell({ vista, navegar, children }: { vista: Vista; navegar: 
         <div className="mt-8 px-2">
           <p className="mb-1.5 text-xs text-noche-tenue">Espacio de trabajo</p>
           <SelectorEspacio oscuro />
+          {esPm && (
+            <button onClick={() => navegar({ nombre: 'configuracion' })} className="mt-2 inline-flex items-center gap-1 text-xs text-noche-tenue hover:text-marca">
+              <Plus className="h-3.5 w-3.5" aria-hidden /> Nuevo espacio
+            </button>
+          )}
         </div>
         <nav className="mt-6 space-y-1" aria-label="Secciones">
           {destinos.map((d) => {
